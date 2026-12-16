@@ -3023,6 +3023,9 @@
               </nav>
             </div>
             <div class="${state.sidebarMobile ? 'block' : 'hidden'} lg:block pt-3 border-t border-slate-800 space-y-2">
+              <button type="button" onclick="masukPratinjauMahasiswa('${cls.id}')" class="w-full py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition flex items-center justify-center gap-2 shadow-sm">
+                <i data-lucide="eye" class="w-4 h-4"></i> Lihat Tampilan Mahasiswa
+              </button>
               <button type="button" onclick="logout()" class="w-full py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition">Keluar Panel Dosen</button>
             </div>
           </aside>
