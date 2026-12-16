@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dedi EduHub — Portal Perkuliahan Resmi (edu.dedibae.my.id)</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='central' text-anchor='middle' fill='%23FFFFFF' font-family='Plus Jakarta Sans, Inter, sans-serif' font-weight='800' font-size='36'%3ED%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='central' text-anchor='middle' fill='%23FFFFFF' font-family='Plus Jakarta Sans, Inter, sans-serif' font-weight='800' font-size='36'%3ED%3C/text%3E%3C/svg%3E" />
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons via CDN -->
@@ -100,6 +100,10 @@
         </button>
       </div>
       <form onsubmit="prosesKumpulTugas(event)" class="p-6 space-y-4">
+        <div id="modal-tugas-instruksi-box" class="hidden p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-slate-700">
+          <p class="font-bold text-indigo-900 mb-0.5">Instruksi Tugas:</p>
+          <p id="modal-tugas-instruksi" class="leading-relaxed"></p>
+        </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Unggah Berkas Tugas (PDF / DOCX / MP4)</label>
           <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer bg-slate-50 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
@@ -184,7 +188,7 @@
     };
 
     // =========================================================================
-    // 1. KONFIGURASI STATIS DOSEN, RPS & PROMPT LAB
+    // 1. KONFIGURASI STATIS DOSEN, DEFAULT RPS & PROMPT LAB
     // =========================================================================
     const BRAND = {
       nama: 'Dedi EduHub',
@@ -194,7 +198,7 @@
       konsultasi: 'Kamis & Jumat, 13:00 – 15:00 WIB (Ruang Dosen / Zoom)'
     };
 
-    const infoMK = {
+    const DEFAULT_COURSE_INFO = {
       kode: 'ENG-AI 301',
       nama: 'AI-Assisted English Language Learning',
       namaId: 'Pembelajaran Bahasa Inggris Berbasis AI',
@@ -211,24 +215,55 @@
       { kode: 'ELT-205', nama: 'Digital Pedagogy & TEFL Innovation', status: 'Segera Hadir' }
     ];
 
-    const rpsList = [
-      { p: 1, tgl: '16 Sep 2026', topik: 'Intro English & Generative AI Ethics', capaian: 'Memahami peran AI sebagai pendamping belajar bahasa dan prinsip integritas akademik.' },
-      { p: 2, tgl: '23 Sep 2026', topik: 'Prompt Engineering for Language Learners', capaian: 'Menyusun prompt terstruktur (Role, CEFR Level, Task, Constraint) secara efektif.' },
-      { p: 3, tgl: '30 Sep 2026', topik: 'Vocabulary & Collocation Building with AI', capaian: 'Memperluas kosakata akademik dan kolokasi alami melalui dialog kontekstual.' },
-      { p: 4, tgl: '07 Okt 2026', topik: 'AI Grammar Diagnostics & Self-Correction', capaian: 'Menggunakan umpan balik AI untuk mendiagnosis pola kesalahan tata bahasa pribadi.' },
-      { p: 5, tgl: '14 Okt 2026', topik: 'Reading Comprehension & Critical Summarization', capaian: 'Memverifikasi ringkasan artikel ilmiah AI terhadap sumber bacaan asli.' },
-      { p: 6, tgl: '21 Okt 2026', topik: 'Listening & AI Transcript Analysis', capaian: 'Menganalisis transkrip audio akademik untuk melatih pemahaman menyimak.' },
-      { p: 7, tgl: '28 Okt 2026', topik: 'Speaking Fluency with AI Voice Tutors', capaian: 'Melatih kelancaran berbicara dan pelafalan melalui simulasi wawancara interaktif.' },
-      { p: 8, tgl: '04 Nov 2026', topik: 'Ujian Tengah Semester (UTS / Mid-Term Exam)', capaian: 'Evaluasi penguasaan dasar AI & English Fundamentals (Pertemuan 1–7).', isExam: 'uts' },
-      { p: 9, tgl: '16 Des 2026', topik: 'AI-Assisted Academic Writing & Paraphrasing Ethics', capaian: 'Menerapkan parafrase akademik yang sah, menghindari patchwriting, dan menyusun AI Disclosure.' },
-      { p: 10, tgl: '23 Des 2026', topik: 'Coherence, Cohesion & Paragraph Flow Review', capaian: 'Meningkatkan kohesi paragraf esai menggunakan rubrik evaluasi terstruktur.' },
-      { p: 11, tgl: '30 Des 2026', topik: 'Pronunciation, Stress & Intonation Coaching', capaian: 'Memperbaiki word stress dan intonasi melalui umpan balik fonetik.' },
-      { p: 12, tgl: '06 Jan 2027', topik: 'Business English & Professional Email Drafting', capaian: 'Menyusun korespondensi profesional berbahasa Inggris dengan register formal.' },
-      { p: 13, tgl: '13 Jan 2027', topik: 'TOEFL / IELTS Simulation & Rubrics with AI', capaian: 'Berlatih strategi pengerjaan tes standar internasional berbasis rubrik resmi.' },
-      { p: 14, tgl: '20 Jan 2027', topik: 'Critical Evaluation of AI Hallucinations', capaian: 'Mendeteksi bias, halusinasi fakta, dan sitasi palsu pada keluaran AI.' },
-      { p: 15, tgl: '27 Jan 2027', topik: 'Final Project Showcase & Peer Reflection', capaian: 'Mempresentasikan portofolio pembelajaran Bahasa Inggris berbantuan AI.' },
-      { p: 16, tgl: '03 Feb 2027', topik: 'Ujian Akhir Semester (UAS / Final Exam)', capaian: 'Evaluasi komprehensif Advanced AI Prompting, Academic Integrity & ELT.', isExam: 'uas' }
-    ];
+    function createDefaultRpsList() {
+      return [
+        { p: 1, tgl: '16 Sep 2026', topik: 'Intro English & Generative AI Ethics', capaian: 'Memahami peran AI sebagai pendamping belajar bahasa dan prinsip integritas akademik.', isExam: '' },
+        { p: 2, tgl: '23 Sep 2026', topik: 'Prompt Engineering for Language Learners', capaian: 'Menyusun prompt terstruktur (Role, CEFR Level, Task, Constraint) secara efektif.', isExam: '' },
+        { p: 3, tgl: '30 Sep 2026', topik: 'Vocabulary & Collocation Building with AI', capaian: 'Memperluas kosakata akademik dan kolokasi alami melalui dialog kontekstual.', isExam: '' },
+        { p: 4, tgl: '07 Okt 2026', topik: 'AI Grammar Diagnostics & Self-Correction', capaian: 'Menggunakan umpan balik AI untuk mendiagnosis pola kesalahan tata bahasa pribadi.', isExam: '' },
+        { p: 5, tgl: '14 Okt 2026', topik: 'Reading Comprehension & Critical Summarization', capaian: 'Memverifikasi ringkasan artikel ilmiah AI terhadap sumber bacaan asli.', isExam: '' },
+        { p: 6, tgl: '21 Okt 2026', topik: 'Listening & AI Transcript Analysis', capaian: 'Menganalisis transkrip audio akademik untuk melatih pemahaman menyimak.', isExam: '' },
+        { p: 7, tgl: '28 Okt 2026', topik: 'Speaking Fluency with AI Voice Tutors', capaian: 'Melatih kelancaran berbicara dan pelafalan melalui simulasi wawancara interaktif.', isExam: '' },
+        { p: 8, tgl: '04 Nov 2026', topik: 'Ujian Tengah Semester (UTS / Mid-Term Exam)', capaian: 'Evaluasi penguasaan dasar AI & English Fundamentals (Pertemuan 1–7).', isExam: 'uts' },
+        { p: 9, tgl: '16 Des 2026', topik: 'AI-Assisted Academic Writing & Paraphrasing Ethics', capaian: 'Menerapkan parafrase akademik yang sah, menghindari patchwriting, dan menyusun AI Disclosure.', isExam: '' },
+        { p: 10, tgl: '23 Des 2026', topik: 'Coherence, Cohesion & Paragraph Flow Review', capaian: 'Meningkatkan kohesi paragraf esai menggunakan rubrik evaluasi terstruktur.', isExam: '' },
+        { p: 11, tgl: '30 Des 2026', topik: 'Pronunciation, Stress & Intonation Coaching', capaian: 'Memperbaiki word stress dan intonasi melalui umpan balik fonetik.', isExam: '' },
+        { p: 12, tgl: '06 Jan 2027', topik: 'Business English & Professional Email Drafting', capaian: 'Menyusun korespondensi profesional berbahasa Inggris dengan register formal.', isExam: '' },
+        { p: 13, tgl: '13 Jan 2027', topik: 'TOEFL / IELTS Simulation & Rubrics with AI', capaian: 'Berlatih strategi pengerjaan tes standar internasional berbasis rubrik resmi.', isExam: '' },
+        { p: 14, tgl: '20 Jan 2027', topik: 'Critical Evaluation of AI Hallucinations', capaian: 'Mendeteksi bias, halusinasi fakta, dan sitasi palsu pada keluaran AI.', isExam: '' },
+        { p: 15, tgl: '27 Jan 2027', topik: 'Final Project Showcase & Peer Reflection', capaian: 'Mempresentasikan portofolio pembelajaran Bahasa Inggris berbantuan AI.', isExam: '' },
+        { p: 16, tgl: '03 Feb 2027', topik: 'Ujian Akhir Semester (UAS / Final Exam)', capaian: 'Evaluasi komprehensif Advanced AI Prompting, Academic Integrity & ELT.', isExam: 'uas' }
+      ];
+    }
+
+    function createDefaultAssignments() {
+      return [
+        {
+          id: 't1',
+          judul: 'Tugas 1: Prompt Engineering Journal',
+          deadline: '02 Okt 2026, 23:59',
+          deskripsi: 'Susun 5 prompt terstruktur berbahasa Inggris (Role, CEFR Level, Task, Constraint) beserta refleksi validasi hasilnya.'
+        },
+        {
+          id: 't2',
+          judul: 'Tugas 2: Essay Review with AI Feedback',
+          deadline: '16 Okt 2026, 23:59',
+          deskripsi: 'Gunakan AI sebagai tutor diagnostik tata bahasa tanpa meminta AI menulis ulang esai Anda, lalu lampirkan draf sebelum & sesudah revisi.'
+        },
+        {
+          id: 't3',
+          judul: 'Tugas 3: Speaking Roleplay Analysis',
+          deadline: '06 Nov 2026, 23:59',
+          deskripsi: 'Lakukan simulasi wawancara IELTS minimal 5 giliran dengan AI Voice Tutor dan analisis kosakata serta pelafalan yang diperbaiki.'
+        },
+        {
+          id: 't4',
+          judul: 'Tugas 4: Academic Paraphrasing Ethics Case',
+          deadline: '23 Des 2026, 23:59',
+          deskripsi: 'Bandingkan parafrase akademik mandiri Anda dengan saran AI pada 3 kutipan jurnal untuk membuktikan bebas dari patchwriting.'
+        }
+      ];
+    }
 
     const promptTemplates = {
       grammar: {
@@ -256,23 +291,33 @@
     // =========================================================================
     // 2. TEMPLATE TUGAS & DATA AWAL PORTAL (edu.dedibae.my.id)
     // =========================================================================
-    function createTemplateTugas() {
-      return [
-        { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
-        { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
-        { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
-        { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
-      ];
+    function createTemplateTugasFromAssignments(assignments = createDefaultAssignments()) {
+      return assignments.map(a => ({
+        id: a.id,
+        judul: a.judul,
+        deadline: a.deadline,
+        deskripsi: a.deskripsi || '',
+        status: 'Belum Dikumpulkan',
+        skor: null,
+        file: '',
+        waktu: '',
+        refleksi: '',
+        catatanDosen: ''
+      }));
     }
 
     function createStudentRecord(nim, nama, kelas = 'Kelas A', prodi = 'Pendidikan Bahasa Inggris') {
+      const activeAssignments = (typeof portalData !== 'undefined' && portalData && Array.isArray(portalData.assignments))
+        ? portalData.assignments
+        : createDefaultAssignments();
+
       return {
         nim: String(nim).trim(),
         nama: String(nama).trim(),
         kelas: String(kelas || 'Kelas A').trim(),
         prodi: String(prodi || 'Pendidikan Bahasa Inggris').trim(),
         absensi: {},
-        tugas: createTemplateTugas(),
+        tugas: createTemplateTugasFromAssignments(activeAssignments),
         ujian: {
           uts: { status: 'Belum Dikerjakan', skor: null },
           uas: { status: 'Belum Dikerjakan', skor: null }
@@ -281,6 +326,7 @@
     }
 
     function createDefaultPortalData() {
+      const assignments = createDefaultAssignments();
       return {
         settings: {
           domain: 'edu.dedibae.my.id',
@@ -290,6 +336,9 @@
           pinDosen: 'dedi2026',
           pengumuman: 'Selamat datang di Pertemuan 9! Silakan catat presensi hari ini dengan kode dari dosen, unduh rubrik parafrase akademik, dan kumpulkan Tugas 4 disertai AI Transparency Note.'
         },
+        courseInfo: { ...DEFAULT_COURSE_INFO },
+        rps: createDefaultRpsList(),
+        assignments,
         materi: [
           {
             id: 'mat-1', p: 1, kategori: 'Slide Kuliah', judul: 'P1 — Intro English & Generative AI Ethics.pdf', ukuran: '1.8 MB',
@@ -467,10 +516,10 @@
             prodi: 'Pendidikan Bahasa Inggris',
             absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Hadir', 4: 'Hadir', 5: 'Hadir', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
             tugas: [
-              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 92, file: 'Alya_Prompt_Journal.pdf', waktu: '01 Okt 2026, 19:30', refleksi: 'Merancang 5 prompt level B2 untuk latihan kolokasi dan memverifikasi hasilnya di kamus Oxford.', catatanDosen: 'Struktur prompt sangat jelas dan refleksi kritisnya kuat.' },
-              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 88, file: 'Alya_Essay_AI_Review.docx', waktu: '15 Okt 2026, 20:10', refleksi: 'AI hanya digunakan untuk menandai pola kesalahan tenses; seluruh revisi ditulis mandiri.', catatanDosen: 'Peningkatan kohesi antar paragraf sangat baik.' },
-              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 90, file: 'Alya_Speaking_Analysis.mp4', waktu: '05 Nov 2026, 18:45', refleksi: 'Berlatih wawancara IELTS 5 giliran dengan AI Voice, lalu memperbaiki 4 kata yang pelafalannya kurang tepat.', catatanDosen: 'Intonasi dan kelancaran sangat baik.' },
-              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Menunggu Penilaian', skor: 88, file: 'Alya_Paraphrasing_Case.pdf', waktu: '15 Des 2026, 21:00', refleksi: 'Membandingkan parafrase mandiri dengan saran AI untuk memastikan tidak terjadi patchwriting.', catatanDosen: 'Berkas diterima, menunggu verifikasi akhir dosen.' }
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', deskripsi: assignments[0].deskripsi, status: 'Dinilai', skor: 92, file: 'Alya_Prompt_Journal.pdf', waktu: '01 Okt 2026, 19:30', refleksi: 'Merancang 5 prompt level B2 untuk latihan kolokasi dan memverifikasi hasilnya di kamus Oxford.', catatanDosen: 'Struktur prompt sangat jelas dan refleksi kritisnya kuat.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', deskripsi: assignments[1].deskripsi, status: 'Dinilai', skor: 88, file: 'Alya_Essay_AI_Review.docx', waktu: '15 Okt 2026, 20:10', refleksi: 'AI hanya digunakan untuk menandai pola kesalahan tenses; seluruh revisi ditulis mandiri.', catatanDosen: 'Peningkatan kohesi antar paragraf sangat baik.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', deskripsi: assignments[2].deskripsi, status: 'Dinilai', skor: 90, file: 'Alya_Speaking_Analysis.mp4', waktu: '05 Nov 2026, 18:45', refleksi: 'Berlatih wawancara IELTS 5 giliran dengan AI Voice, lalu memperbaiki 4 kata yang pelafalannya kurang tepat.', catatanDosen: 'Intonasi dan kelancaran sangat baik.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', deskripsi: assignments[3].deskripsi, status: 'Menunggu Penilaian', skor: 88, file: 'Alya_Paraphrasing_Case.pdf', waktu: '15 Des 2026, 21:00', refleksi: 'Membandingkan parafrase mandiri dengan saran AI untuk memastikan tidak terjadi patchwriting.', catatanDosen: 'Berkas diterima, menunggu verifikasi akhir dosen.' }
             ],
             ujian: {
               uts: { status: 'Selesai', skor: 88 },
@@ -484,10 +533,10 @@
             prodi: 'Pendidikan Bahasa Inggris',
             absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Izin', 4: 'Hadir', 5: 'Hadir', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
             tugas: [
-              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 82, file: 'Dimas_Prompt_Journal.pdf', waktu: '02 Okt 2026, 22:15', refleksi: 'Menggunakan AI untuk latihan kosakata akademik dan mengecek idiom dalam konteks.', catatanDosen: 'Cukup baik, lengkapi perbandingan sebelum dan sesudah revisi prompt.' },
-              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 80, file: 'Dimas_Essay_Review.docx', waktu: '16 Okt 2026, 21:40', refleksi: 'Meminta AI memeriksa subject-verb agreement pada draf esai 300 kata.', catatanDosen: 'Perhatikan transitional words agar alur argumen lebih mengalir.' },
-              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 84, file: 'Dimas_Speaking_Log.pdf', waktu: '06 Nov 2026, 17:10', refleksi: 'Mencatat umpan balik kelancaran berbicara dari sesi simulasi AI Voice.', catatanDosen: 'Progres kelancaran meningkat.' },
-              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', deskripsi: assignments[0].deskripsi, status: 'Dinilai', skor: 82, file: 'Dimas_Prompt_Journal.pdf', waktu: '02 Okt 2026, 22:15', refleksi: 'Menggunakan AI untuk latihan kosakata akademik dan mengecek idiom dalam konteks.', catatanDosen: 'Cukup baik, lengkapi perbandingan sebelum dan sesudah revisi prompt.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', deskripsi: assignments[1].deskripsi, status: 'Dinilai', skor: 80, file: 'Dimas_Essay_Review.docx', waktu: '16 Okt 2026, 21:40', refleksi: 'Meminta AI memeriksa subject-verb agreement pada draf esai 300 kata.', catatanDosen: 'Perhatikan transitional words agar alur argumen lebih mengalir.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', deskripsi: assignments[2].deskripsi, status: 'Dinilai', skor: 84, file: 'Dimas_Speaking_Log.pdf', waktu: '06 Nov 2026, 17:10', refleksi: 'Mencatat umpan balik kelancaran berbicara dari sesi simulasi AI Voice.', catatanDosen: 'Progres kelancaran meningkat.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', deskripsi: assignments[3].deskripsi, status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
             ],
             ujian: {
               uts: { status: 'Belum Dikerjakan', skor: null },
@@ -501,10 +550,10 @@
             prodi: 'Pendidikan Bahasa Inggris',
             absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Hadir', 4: 'Hadir', 5: 'Hadir', 6: 'Izin', 7: 'Hadir', 8: 'Hadir' },
             tugas: [
-              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 94, file: 'Nadia_Prompt_Journal.pdf', waktu: '01 Okt 2026, 15:20', refleksi: 'Menyusun rubrik evaluasi prompt C1 untuk penulisan abstrak penelitian.', catatanDosen: 'Luar biasa, sangat sistematis.' },
-              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 90, file: 'Nadia_Essay_Feedback.docx', waktu: '14 Okt 2026, 18:00', refleksi: 'Mengaudit saran kosakata AI agar tetap sesuai register akademik.', catatanDosen: 'Argumen tajam dan kohesif.' },
-              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 91, file: 'Nadia_Speaking.mp4', waktu: '05 Nov 2026, 16:30', refleksi: 'Simulasi presentasi konferensi berbahasa Inggris dengan umpan balik intonasi AI.', catatanDosen: 'Pelafalan dan intonasi sangat natural.' },
-              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Dinilai', skor: 92, file: 'Nadia_Paraphrasing.pdf', waktu: '14 Des 2026, 20:10', refleksi: 'Analisis perbandingan 3 kutipan jurnal dengan deklarasi transparansi lengkap.', catatanDosen: 'Contoh referensi terbaik di kelas.' }
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', deskripsi: assignments[0].deskripsi, status: 'Dinilai', skor: 94, file: 'Nadia_Prompt_Journal.pdf', waktu: '01 Okt 2026, 15:20', refleksi: 'Menyusun rubrik evaluasi prompt C1 untuk penulisan abstrak penelitian.', catatanDosen: 'Luar biasa, sangat sistematis.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', deskripsi: assignments[1].deskripsi, status: 'Dinilai', skor: 90, file: 'Nadia_Essay_Feedback.docx', waktu: '14 Okt 2026, 18:00', refleksi: 'Mengaudit saran kosakata AI agar tetap sesuai register akademik.', catatanDosen: 'Argumen tajam dan kohesif.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', deskripsi: assignments[2].deskripsi, status: 'Dinilai', skor: 91, file: 'Nadia_Speaking.mp4', waktu: '05 Nov 2026, 16:30', refleksi: 'Simulasi presentasi konferensi berbahasa Inggris dengan umpan balik intonasi AI.', catatanDosen: 'Pelafalan dan intonasi sangat natural.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', deskripsi: assignments[3].deskripsi, status: 'Dinilai', skor: 92, file: 'Nadia_Paraphrasing.pdf', waktu: '14 Des 2026, 20:10', refleksi: 'Analisis perbandingan 3 kutipan jurnal dengan deklarasi transparansi lengkap.', catatanDosen: 'Contoh referensi terbaik di kelas.' }
             ],
             ujian: {
               uts: { status: 'Selesai', skor: 91 },
@@ -518,10 +567,10 @@
             prodi: 'Pendidikan Bahasa Inggris',
             absensi: { 1: 'Hadir', 2: 'Alpha', 3: 'Hadir', 4: 'Hadir', 5: 'Izin', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
             tugas: [
-              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 78, file: 'Reza_Prompt.pdf', waktu: '02 Okt 2026, 23:40', refleksi: 'Berlatih menyusun prompt dasar untuk memperbaiki grammar kalimat majemuk.', catatanDosen: 'Perhatikan ketepatan waktu dan detail refleksi.' },
-              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 80, file: 'Reza_Essay.docx', waktu: '16 Okt 2026, 22:50', refleksi: 'Menggunakan AI untuk mengecek penggunaan preposisi dan artikel.', catatanDosen: 'Sudah ada perbaikan pada struktur paragraf.' },
-              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 79, file: 'Reza_Speaking.pdf', waktu: '06 Nov 2026, 21:00', refleksi: 'Latihan tanya jawab topik pendidikan digital.', catatanDosen: 'Tingkatkan kelancaran dan variasi kosakata.' },
-              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', deskripsi: assignments[0].deskripsi, status: 'Dinilai', skor: 78, file: 'Reza_Prompt.pdf', waktu: '02 Okt 2026, 23:40', refleksi: 'Berlatih menyusun prompt dasar untuk memperbaiki grammar kalimat majemuk.', catatanDosen: 'Perhatikan ketepatan waktu dan detail refleksi.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', deskripsi: assignments[1].deskripsi, status: 'Dinilai', skor: 80, file: 'Reza_Essay.docx', waktu: '16 Okt 2026, 22:50', refleksi: 'Menggunakan AI untuk mengecek penggunaan preposisi dan artikel.', catatanDosen: 'Sudah ada perbaikan pada struktur paragraf.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', deskripsi: assignments[2].deskripsi, status: 'Dinilai', skor: 79, file: 'Reza_Speaking.pdf', waktu: '06 Nov 2026, 21:00', refleksi: 'Latihan tanya jawab topik pendidikan digital.', catatanDosen: 'Tingkatkan kelancaran dan variasi kosakata.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', deskripsi: assignments[3].deskripsi, status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
             ],
             ujian: {
               uts: { status: 'Selesai', skor: 78 },
@@ -533,10 +582,74 @@
     }
 
     // =========================================================================
-    // 3. STATE APLIKASI, KEAMANAN SESI & PERSISTENSI FIRESTORE
+    // 3. NORMALISASI DATA, STATE APLIKASI & PERSISTENSI FIRESTORE
     // =========================================================================
+    function syncStudentsWithAssignments(data) {
+      if (!data || !data.students) return;
+      const master = Array.isArray(data.assignments) && data.assignments.length > 0
+        ? data.assignments
+        : createDefaultAssignments();
+      data.assignments = master;
+
+      Object.values(data.students).forEach(mhs => {
+        const existingMap = {};
+        (mhs.tugas || []).forEach(t => { existingMap[t.id] = t; });
+        mhs.tugas = master.map(a => {
+          const old = existingMap[a.id];
+          if (old) {
+            return {
+              ...old,
+              judul: a.judul,
+              deadline: a.deadline,
+              deskripsi: a.deskripsi || ''
+            };
+          }
+          return {
+            id: a.id,
+            judul: a.judul,
+            deadline: a.deadline,
+            deskripsi: a.deskripsi || '',
+            status: 'Belum Dikumpulkan',
+            skor: null,
+            file: '',
+            waktu: '',
+            refleksi: '',
+            catatanDosen: ''
+          };
+        });
+      });
+    }
+
+    function normalizePortalData(raw) {
+      const def = createDefaultPortalData();
+      const data = raw && typeof raw === 'object' ? raw : def;
+      data.settings = { ...def.settings, ...(data.settings || {}) };
+      data.courseInfo = { ...DEFAULT_COURSE_INFO, ...(data.courseInfo || {}) };
+      if (!Array.isArray(data.rps) || data.rps.length === 0) {
+        data.rps = createDefaultRpsList();
+      }
+      if (!Array.isArray(data.assignments)) {
+        const firstMhs = data.students ? Object.values(data.students)[0] : null;
+        if (firstMhs && Array.isArray(firstMhs.tugas) && firstMhs.tugas.length > 0) {
+          data.assignments = firstMhs.tugas.map(t => ({
+            id: t.id,
+            judul: t.judul,
+            deadline: t.deadline,
+            deskripsi: t.deskripsi || ''
+          }));
+        } else {
+          data.assignments = createDefaultAssignments();
+        }
+      }
+      if (!Array.isArray(data.materi)) data.materi = def.materi;
+      if (!data.ujian) data.ujian = def.ujian;
+      if (!data.students || typeof data.students !== 'object') data.students = def.students;
+      syncStudentsWithAssignments(data);
+      return data;
+    }
+
     const LOCAL_KEY = 'dedi_eduhub_prod_edu_dedibae_v1';
-    let portalData = loadLocalData() || createDefaultPortalData();
+    let portalData = normalizePortalData(loadLocalData());
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -553,7 +666,7 @@
       halaman: 'login',           // 'login' | 'dashboard' | 'admin'
       loginTab: 'mahasiswa',      // 'mahasiswa' | 'dosen'
       menuMhs: 'dashboard',       // 'dashboard' | 'rps' | 'presensi' | 'materi' | 'tugas' | 'nilai' | 'ujian'
-      menuDosen: 'ringkasan',     // 'ringkasan' | 'mahasiswa' | 'absensi' | 'materi' | 'ujian' | 'nilai' | 'pengaturan'
+      menuDosen: 'ringkasan',     // 'ringkasan' | 'rps' | 'mahasiswa' | 'absensi' | 'materi' | 'tugas' | 'ujian' | 'nilai' | 'pengaturan'
       sidebarMobile: false,
       promptTab: 'grammar',
       filterRps: 'Semua',
@@ -561,6 +674,8 @@
       katMateri: 'Semua',
       cariMhsAdmin: '',
       tugasDipilihId: null,
+      adminTugasTab: 't1',
+      editTugasId: null,
       adminUjianTab: 'uts',
       // CBT Ujian Mahasiswa
       ujianAktifId: null,
@@ -646,7 +761,7 @@
               try {
                 const parsed = JSON.parse(snap.data().payload);
                 if (parsed && parsed.settings && parsed.students) {
-                  portalData = parsed;
+                  portalData = normalizePortalData(parsed);
                   saveLocalData();
                   render();
                 }
@@ -672,6 +787,24 @@
     // =========================================================================
     // 4. HELPER KALKULASI & UTILITAS
     // =========================================================================
+    function escAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function getCourseInfo() {
+      return portalData.courseInfo || DEFAULT_COURSE_INFO;
+    }
+
+    function getRpsList() {
+      return Array.isArray(portalData.rps) && portalData.rps.length > 0
+        ? portalData.rps
+        : createDefaultRpsList();
+    }
+
     function getMhs(nim = session.nimAktif) {
       return portalData.students[nim] || Object.values(portalData.students)[0];
     }
@@ -696,7 +829,7 @@
       const keh = hitungKehadiran(mhs);
       const skorHadir = keh.persen;
 
-      const dinilai = mhs.tugas.filter(t => t.skor !== null && t.skor !== '');
+      const dinilai = (mhs.tugas || []).filter(t => t.skor !== null && t.skor !== '');
       const skorTugas = dinilai.length > 0
         ? Math.round(dinilai.reduce((acc, t) => acc + Number(t.skor), 0) / dinilai.length)
         : 0;
@@ -892,6 +1025,10 @@
       if (!session.isAdminAuthenticated) return;
       state.menuDosen = menu;
       state.sidebarMobile = false;
+      if (menu === 'tugas' && portalData.assignments && portalData.assignments.length > 0) {
+        const exists = portalData.assignments.some(a => a.id === state.adminTugasTab);
+        if (!exists) state.adminTugasTab = portalData.assignments[0].id;
+      }
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -943,6 +1080,7 @@
       const m = portalData.materi.find(x => x.id === id);
       if (!m) return;
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
       const isi = [
         `====================================================================`,
         `${BRAND.nama.toUpperCase()} — ${dom}`,
@@ -978,6 +1116,13 @@
       state.tugasDipilihId = id;
       document.getElementById('modal-tugas-judul').textContent = t.judul;
       document.getElementById('modal-tugas-deadline').textContent = `Tenggat: ${t.deadline}`;
+      const insBox = document.getElementById('modal-tugas-instruksi-box');
+      if (t.deskripsi) {
+        insBox.classList.remove('hidden');
+        document.getElementById('modal-tugas-instruksi').textContent = t.deskripsi;
+      } else {
+        insBox.classList.add('hidden');
+      }
       document.getElementById('label-file-tugas').textContent = 'Klik untuk memilih berkas dari perangkat';
       document.getElementById('input-file-tugas').value = '';
       document.getElementById('input-link-tugas').value = '';
@@ -999,7 +1144,7 @@
       const refleksi = document.getElementById('input-refleksi-tugas').value.trim();
       const namaFile = (fileEl.files && fileEl.files[0])
         ? fileEl.files[0].name
-        : (linkVal ? 'Tautan Google Docs/Drive' : `Tugas_${getMhs().nim}.pdf`);
+        : (linkVal ? linkVal : `Tugas_${getMhs().nim}.pdf`);
       const now = new Date();
       const ts = `16 Des 2026, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -1008,8 +1153,9 @@
         t.file = namaFile;
         t.waktu = ts;
         t.refleksi = refleksi;
-        if (t.skor === null) t.skor = 86;
-        t.catatanDosen = 'Berkas & AI Transparency Note diterima. Nilai sementara disinkronkan.';
+        if (!t.catatanDosen) {
+          t.catatanDosen = 'Berkas & AI Transparency Note diterima, menunggu penilaian dosen.';
+        }
       }
       await persistData();
       tutupModal('modal-tugas');
@@ -1021,6 +1167,7 @@
       const mhs = getMhs();
       const n = hitungNilaiAkhir(mhs);
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
       const isi = [
         `====================================================================`,
         `${BRAND.nama.toUpperCase()} — PORTAL AKADEMIK (${dom})`,
@@ -1268,7 +1415,7 @@
     }
 
     // =========================================================================
-    // 8. AKSI ADMIN PANEL DOSEN (7 MODUL TERMASUK KELOLA MAHASISWA)
+    // 8. AKSI ADMIN PANEL DOSEN (9 MODUL LENGKAP)
     // =========================================================================
     async function simpanKontrolSesi(e) {
       e.preventDefault();
@@ -1286,6 +1433,75 @@
       render();
     }
 
+    // --- AKSI KELOLA JADWAL & RPS ---
+    async function simpanInfoJadwalRutin(e) {
+      e.preventDefault();
+      const info = getCourseInfo();
+      info.jadwalRutin = document.getElementById('adm-rps-jadwal').value.trim() || info.jadwalRutin;
+      info.lokasi = document.getElementById('adm-rps-lokasi').value.trim() || info.lokasi;
+      info.kelas = document.getElementById('adm-rps-kelas').value.trim() || info.kelas;
+      info.semester = document.getElementById('adm-rps-semester').value.trim() || info.semester;
+      portalData.courseInfo = info;
+      await persistData();
+      showToast('Jadwal perkuliahan rutin & lokasi berhasil diperbarui!');
+      render();
+    }
+
+    async function simpanBarisRps(p) {
+      const rps = getRpsList();
+      const item = rps.find(r => r.p === p);
+      if (!item) return;
+      const tglEl = document.getElementById(`rps-tgl-${p}`);
+      const topikEl = document.getElementById(`rps-topik-${p}`);
+      const capaianEl = document.getElementById(`rps-capaian-${p}`);
+      const examEl = document.getElementById(`rps-exam-${p}`);
+
+      if (tglEl) item.tgl = tglEl.value.trim() || item.tgl;
+      if (topikEl) item.topik = topikEl.value.trim() || item.topik;
+      if (capaianEl) item.capaian = capaianEl.value.trim();
+      if (examEl) item.isExam = examEl.value;
+
+      portalData.rps = rps;
+      await persistData();
+      showToast(`Jadwal & RPS Pertemuan ${p} berhasil disimpan!`);
+      render();
+    }
+
+    async function simpanSemuaRps() {
+      const rps = getRpsList();
+      rps.forEach(item => {
+        const p = item.p;
+        const tglEl = document.getElementById(`rps-tgl-${p}`);
+        const topikEl = document.getElementById(`rps-topik-${p}`);
+        const capaianEl = document.getElementById(`rps-capaian-${p}`);
+        const examEl = document.getElementById(`rps-exam-${p}`);
+
+        if (tglEl) item.tgl = tglEl.value.trim() || item.tgl;
+        if (topikEl) item.topik = topikEl.value.trim() || item.topik;
+        if (capaianEl) item.capaian = capaianEl.value.trim();
+        if (examEl) item.isExam = examEl.value;
+      });
+      portalData.rps = rps;
+      await persistData();
+      showToast('Seluruh 16 pertemuan Jadwal & RPS berhasil disimpan!');
+      render();
+    }
+
+    function resetRpsDefault() {
+      bukaKonfirmasi(
+        'Reset Jadwal & RPS ke Standar Awal?',
+        'Seluruh 16 pertemuan akan dikembalikan ke susunan silabus standar ENG-AI 301.',
+        async () => {
+          portalData.rps = createDefaultRpsList();
+          portalData.courseInfo = { ...DEFAULT_COURSE_INFO };
+          await persistData();
+          showToast('Jadwal & RPS dikembalikan ke silabus standar.', 'emerald');
+          render();
+        }
+      );
+    }
+
+    // --- AKSI KELOLA MAHASISWA ---
     async function tambahMahasiswaSatu(e) {
       e.preventDefault();
       const nim = document.getElementById('adm-mhs-nim').value.trim();
@@ -1383,6 +1599,7 @@
       );
     }
 
+    // --- AKSI ABSENSI ---
     async function cycleStatusAbsensi(nim, p) {
       const mhs = portalData.students[nim];
       if (!mhs) return;
@@ -1399,6 +1616,7 @@
       render();
     }
 
+    // --- AKSI MATERI ---
     async function tambahMateriDosen(e) {
       e.preventDefault();
       const p = Number(document.getElementById('adm-mat-p').value);
@@ -1432,6 +1650,88 @@
       });
     }
 
+    // --- AKSI KELOLA TUGAS & KOREKSI ---
+    async function tambahTugasDosen(e) {
+      e.preventDefault();
+      const judul = document.getElementById('adm-tgs-judul').value.trim();
+      const deadline = document.getElementById('adm-tgs-deadline').value.trim();
+      const deskripsi = document.getElementById('adm-tgs-desc').value.trim();
+
+      if (!judul || !deadline) return;
+      const newId = 't-' + Date.now();
+      portalData.assignments.push({
+        id: newId,
+        judul,
+        deadline,
+        deskripsi
+      });
+      syncStudentsWithAssignments(portalData);
+      state.adminTugasTab = newId;
+      await persistData();
+      showToast(`Tugas "${judul}" ditambahkan dan dikirim ke seluruh mahasiswa!`);
+      render();
+    }
+
+    async function simpanEditTugasDosen(e, tugasId) {
+      e.preventDefault();
+      const item = portalData.assignments.find(a => a.id === tugasId);
+      if (!item) return;
+      item.judul = document.getElementById(`edit-tgs-judul-${tugasId}`).value.trim() || item.judul;
+      item.deadline = document.getElementById(`edit-tgs-deadline-${tugasId}`).value.trim() || item.deadline;
+      item.deskripsi = document.getElementById(`edit-tgs-desc-${tugasId}`).value.trim();
+      syncStudentsWithAssignments(portalData);
+      state.editTugasId = null;
+      await persistData();
+      showToast(`Detail "${item.judul}" berhasil diperbarui!`);
+      render();
+    }
+
+    function hapusTugasDosen(tugasId) {
+      if (portalData.assignments.length <= 1) {
+        showToast('Minimal harus ada 1 tugas aktif di kelas.', 'amber');
+        return;
+      }
+      const item = portalData.assignments.find(a => a.id === tugasId);
+      if (!item) return;
+      bukaKonfirmasi(
+        'Hapus Tugas Ini?',
+        `Tugas "${item.judul}" akan dihapus dari daftar tugas seluruh mahasiswa.`,
+        async () => {
+          portalData.assignments = portalData.assignments.filter(a => a.id !== tugasId);
+          syncStudentsWithAssignments(portalData);
+          if (state.adminTugasTab === tugasId) {
+            state.adminTugasTab = portalData.assignments[0].id;
+          }
+          await persistData();
+          showToast('Tugas berhasil dihapus.', 'amber');
+          render();
+        }
+      );
+    }
+
+    async function simpanNilaiTugasMahasiswa(nim, tugasId) {
+      const mhs = portalData.students[nim];
+      if (!mhs) return;
+      const t = (mhs.tugas || []).find(x => x.id === tugasId);
+      if (!t) return;
+
+      const skorInput = document.getElementById(`skor-tgs-${nim}-${tugasId}`).value.trim();
+      const catatanInput = document.getElementById(`catatan-tgs-${nim}-${tugasId}`).value.trim();
+
+      if (skorInput === '') {
+        t.skor = null;
+      } else {
+        t.skor = Math.max(0, Math.min(100, Number(skorInput) || 0));
+        t.status = 'Dinilai';
+      }
+      t.catatanDosen = catatanInput;
+
+      await persistData();
+      showToast(`Nilai & catatan tugas untuk ${mhs.nama} tersimpan!`);
+      render();
+    }
+
+    // --- AKSI UJIAN & NILAI ---
     async function toggleKunciUjian(jenis) {
       portalData.ujian[jenis].terbuka = !portalData.ujian[jenis].terbuka;
       await persistData();
@@ -1500,6 +1800,7 @@
 
     function eksporNilaiExcelCSV() {
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
       const header = [
         'No', 'NIM', 'Nama Mahasiswa', 'Program Studi', 'Kelas',
         'Kehadiran (%)', 'Rata-rata Tugas', 'Nilai UTS', 'Nilai UAS',
@@ -1572,6 +1873,7 @@
     // =========================================================================
     function renderLogin() {
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
       const isMhs = state.loginTab === 'mahasiswa';
 
       return `
@@ -1608,7 +1910,6 @@
 
               <!-- Sisi Kanan Form Login Terproteksi -->
               <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
-                <!-- Tab Switcher Login Mahasiswa vs Login Dosen -->
                 <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/70 mb-6">
                   <button type="button" onclick="pilihTabLogin('mahasiswa')"
                     class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
@@ -1695,10 +1996,12 @@
       const mhs = getMhs();
       const keh = hitungKehadiran(mhs);
       const nilai = hitungNilaiAkhir(mhs);
-      const tugasBelum = mhs.tugas.filter(t => t.status === 'Belum Dikumpulkan');
+      const tugasBelum = (mhs.tugas || []).filter(t => t.status === 'Belum Dikumpulkan');
       const activePrompt = promptTemplates[state.promptTab];
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
-      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8];
+      const rpsList = getRpsList();
+      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8] || rpsList[0];
+      const infoMK = getCourseInfo();
       const dom = portalData.settings.domain;
 
       const r = 36;
@@ -1889,6 +2192,8 @@
     function renderMenuRps() {
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
       const filters = ['Semua', 'Selesai', 'Minggu Aktif', 'Ujian'];
+      const rpsList = getRpsList();
+      const infoMK = getCourseInfo();
 
       const mapped = rpsList.map(r => {
         let st = 'Mendatang';
@@ -1904,10 +2209,10 @@
         <div class="space-y-6 animate-fade-up">
           <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="min-w-0">
-              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">${infoMK.kode} • ${infoMK.sks} SKS</span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">${infoMK.kode} • ${infoMK.sks} SKS • ${infoMK.kelas}</span>
               <h1 class="text-xl font-extrabold text-slate-900 mt-2">Jadwal &amp; RPS 16 Pertemuan</h1>
               <p class="text-xs text-slate-600 mt-1 break-words">Dosen Pengampu: <strong class="text-slate-900">${BRAND.dosen}</strong></p>
-              <p class="text-xs text-slate-500 mt-0.5">${infoMK.jadwalRutin} • ${infoMK.lokasi}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${infoMK.jadwalRutin} • ${infoMK.lokasi} (${infoMK.semester})</p>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
               ${filters.map(f => `
@@ -1954,7 +2259,9 @@
       const mhs = getMhs();
       const keh = hitungKehadiran(mhs);
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
-      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8];
+      const rpsList = getRpsList();
+      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8] || rpsList[0];
+      const infoMK = getCourseInfo();
 
       return `
         <div class="space-y-6 animate-fade-up">
@@ -2043,7 +2350,7 @@
         <div class="space-y-5 animate-fade-up">
           <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="relative flex-1 max-w-md">
-              <input type="text" value="${state.cariMateri}" oninput="state.cariMateri=this.value; render();"
+              <input type="text" value="${escAttr(state.cariMateri)}" oninput="state.cariMateri=this.value; render();"
                 placeholder="Cari slide, panduan prompt, atau lembar kerja..."
                 class="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
@@ -2082,6 +2389,7 @@
 
     function renderMenuTugas() {
       const mhs = getMhs();
+      const infoMK = getCourseInfo();
       return `
         <div class="space-y-4 animate-fade-up">
           <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
@@ -2089,7 +2397,7 @@
             <p class="text-xs text-slate-500 mt-1 break-words">Evaluasi oleh <strong class="text-slate-800">${BRAND.dosen}</strong>. Setiap tugas wajib menyertakan Deklarasi &amp; Refleksi Penggunaan AI.</p>
           </div>
 
-          ${mhs.tugas.map(t => `
+          ${(mhs.tugas || []).map(t => `
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div class="space-y-2 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
@@ -2101,6 +2409,7 @@
                   <span class="text-xs text-slate-500 font-medium">Tenggat: ${t.deadline}</span>
                 </div>
                 <h2 class="text-base font-extrabold text-slate-900">${t.judul}</h2>
+                ${t.deskripsi ? `<p class="text-xs text-slate-600 leading-relaxed">${t.deskripsi}</p>` : ''}
                 ${t.file ? `
                   <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
                     <p class="text-slate-700">Berkas: <strong>${t.file}</strong> <span class="text-slate-400">(${t.waktu})</span></p>
@@ -2134,6 +2443,7 @@
       const mhs = getMhs();
       const n = hitungNilaiAkhir(mhs);
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
 
       const rows = [
         { nama: 'Kehadiran', bobot: 10, skor: n.skorHadir },
@@ -2257,7 +2567,7 @@
     }
 
     // =========================================================================
-    // 11. RENDER 7 MODUL PANEL KHUSUS DOSEN (ADMIN PANEL)
+    // 11. RENDER 9 MODUL PANEL KHUSUS DOSEN (ADMIN PANEL)
     // =========================================================================
     function renderAdminRingkasan() {
       const mhsList = Object.values(portalData.students);
@@ -2265,10 +2575,10 @@
       const rataHadir = totalMhs > 0 ? Math.round(mhsList.reduce((acc, m) => acc + hitungKehadiran(m).persen, 0) / totalMhs) : 0;
       const rataNilai = totalMhs > 0 ? (mhsList.reduce((acc, m) => acc + hitungNilaiAkhir(m).angka, 0) / totalMhs).toFixed(1) : '0.0';
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      const rpsList = getRpsList();
 
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- KPI Bento Dosen -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-bold uppercase text-slate-400">Mahasiswa Terdaftar</p>
@@ -2283,12 +2593,11 @@
               <p class="text-2xl font-extrabold text-indigo-600 mt-1">${rataNilai}</p>
             </div>
             <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-bold uppercase text-slate-400">Modul Materi Aktif</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${portalData.materi.length} <span class="text-xs font-semibold text-slate-500">Berkas</span></p>
+              <p class="text-[11px] font-bold uppercase text-slate-400">Tugas &amp; Materi Aktif</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${portalData.assignments.length} <span class="text-xs font-semibold text-slate-500">Tugas</span> • ${portalData.materi.length} <span class="text-xs font-semibold text-slate-500">Materi</span></p>
             </div>
           </div>
 
-          <!-- Form Kontrol Sesi Kuliah -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <div class="mb-5">
               <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Kontrol Sesi Real-Time</span>
@@ -2308,18 +2617,18 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Presensi Hari Ini</label>
-                  <input id="adm-kode-presensi" type="text" required value="${portalData.settings.kodePresensi}"
+                  <input id="adm-kode-presensi" type="text" required value="${escAttr(portalData.settings.kodePresensi)}"
                     class="w-full px-4 py-3 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Akses Login Kelas</label>
-                  <input id="adm-kode-kelas" type="text" required value="${portalData.settings.kodeKelas}"
+                  <input id="adm-kode-kelas" type="text" required value="${escAttr(portalData.settings.kodeKelas)}"
                     class="w-full px-4 py-3 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Banner Pengumuman Kelas</label>
-                <textarea id="adm-pengumuman" rows="3" class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">${portalData.settings.pengumuman}</textarea>
+                <textarea id="adm-pengumuman" rows="3" class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">${escAttr(portalData.settings.pengumuman)}</textarea>
               </div>
               <div class="flex justify-end">
                 <button type="submit" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-2">
@@ -2328,6 +2637,124 @@
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminRps() {
+      const infoMK = getCourseInfo();
+      const rpsList = getRpsList();
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Pengaturan Jadwal Rutin & Lokasi Perkuliahan -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <div class="mb-5">
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Informasi Jadwal Kelas</span>
+              <h1 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Jadwal Rutin &amp; Lokasi Perkuliahan</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Informasi ini ditampilkan di Dashboard Bento, Jadwal &amp; RPS, serta halaman Presensi mahasiswa.</p>
+            </div>
+
+            <form onsubmit="simpanInfoJadwalRutin(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Hari &amp; Jam Kuliah</label>
+                  <input id="adm-rps-jadwal" type="text" required value="${escAttr(infoMK.jadwalRutin)}"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Ruang / Lokasi</label>
+                  <input id="adm-rps-lokasi" type="text" required value="${escAttr(infoMK.lokasi)}"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Kelas</label>
+                  <input id="adm-rps-kelas" type="text" required value="${escAttr(infoMK.kelas)}"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Semester Akademik</label>
+                  <input id="adm-rps-semester" type="text" required value="${escAttr(infoMK.semester)}"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition inline-flex items-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  Simpan Info Jadwal Rutin
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Editor Rencana Pembelajaran Semester (RPS) 16 Pertemuan -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Editor Rencana Pembelajaran Semester (RPS 16 Pertemuan)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Ubah tanggal, topik pembahasan, capaian pembelajaran, atau penanda sesi Ujian (UTS/UAS).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="resetRpsDefault()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                  Reset Standar
+                </button>
+                <button type="button" onclick="simpanSemuaRps()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                  Simpan Semua 16 Pertemuan
+                </button>
+              </div>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${rpsList.map(r => `
+                <div class="p-5 hover:bg-slate-50/70 transition ${r.p === pAktif ? 'bg-indigo-50/30' : ''}">
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                    <div class="lg:col-span-2 flex items-center gap-2 pt-1">
+                      <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+                        r.p === pAktif ? 'bg-indigo-600 text-white' :
+                        r.isExam ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
+                      }">Pertemuan ${r.p}</span>
+                      ${r.p === pAktif ? '<span class="text-[10px] font-bold text-indigo-600">Aktif</span>' : ''}
+                    </div>
+
+                    <div class="lg:col-span-2">
+                      <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tanggal</label>
+                      <input id="rps-tgl-${r.p}" type="text" value="${escAttr(r.tgl)}"
+                        class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+
+                    <div class="lg:col-span-3">
+                      <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Topik Pertemuan</label>
+                      <input id="rps-topik-${r.p}" type="text" value="${escAttr(r.topik)}"
+                        class="w-full px-3 py-2 text-xs font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+
+                    <div class="lg:col-span-3">
+                      <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Capaian Pembelajaran</label>
+                      <input id="rps-capaian-${r.p}" type="text" value="${escAttr(r.capaian)}"
+                        class="w-full px-3 py-2 text-xs text-slate-600 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+
+                    <div class="lg:col-span-2 flex items-end gap-2">
+                      <div class="flex-1">
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Jenis Sesi</label>
+                        <select id="rps-exam-${r.p}" class="w-full px-2.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl">
+                          <option value="" ${!r.isExam ? 'selected' : ''}>Reguler</option>
+                          <option value="uts" ${r.isExam === 'uts' ? 'selected' : ''}>UTS</option>
+                          <option value="uas" ${r.isExam === 'uas' ? 'selected' : ''}>UAS</option>
+                        </select>
+                      </div>
+                      <button type="button" onclick="simpanBarisRps(${r.p})" title="Simpan Pertemuan ${r.p}"
+                        class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition shrink-0">
+                        Simpan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
       `;
@@ -2342,7 +2769,6 @@
       return `
         <div class="space-y-6 animate-fade-up">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Form Tambah 1 Mahasiswa -->
             <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Input Satuan</span>
@@ -2378,7 +2804,6 @@
               </div>
             </div>
 
-            <!-- Form Impor Massal Copy-Paste Excel -->
             <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Impor Cepat dari Excel / CSV</span>
@@ -2399,12 +2824,11 @@
             </div>
           </div>
 
-          <!-- Tabel Daftar Mahasiswa Terdaftar -->
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3 flex-1">
                 <div class="relative flex-1 max-w-xs">
-                  <input type="text" value="${state.cariMhsAdmin}" oninput="state.cariMhsAdmin=this.value; render();"
+                  <input type="text" value="${escAttr(state.cariMhsAdmin)}" oninput="state.cariMhsAdmin=this.value; render();"
                     placeholder="Cari NIM atau nama mahasiswa..."
                     class="w-full pl-9 pr-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
@@ -2525,6 +2949,7 @@
     }
 
     function renderAdminMateri() {
+      const rpsList = getRpsList();
       return `
         <div class="space-y-6 animate-fade-up">
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
@@ -2591,6 +3016,181 @@
               `).join('')}
             </div>
           </div>
+        </div>
+      `;
+    }
+
+    function renderAdminTugas() {
+      const assignments = portalData.assignments || [];
+      if (assignments.length > 0 && !assignments.some(a => a.id === state.adminTugasTab)) {
+        state.adminTugasTab = assignments[0].id;
+      }
+      const aktifTugas = assignments.find(a => a.id === state.adminTugasTab) || assignments[0];
+      const mhsList = Object.values(portalData.students);
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- 1. Form Tambah Tugas Baru -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Buat Tugas Perkuliahan</span>
+            <h1 class="text-lg font-extrabold text-slate-900 mt-2">Tambah Tugas Baru untuk Kelas</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Tugas baru otomatis didistribusikan ke menu <strong>Tugas</strong> seluruh mahasiswa terdaftar.</p>
+
+            <form onsubmit="tambahTugasDosen(event)" class="mt-4 space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Judul Tugas <span class="text-rose-500">*</span></label>
+                  <input id="adm-tgs-judul" type="text" required placeholder="Contoh: Tugas 5: Critical AI Citation Audit"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Tenggat Pengumpulan (Deadline) <span class="text-rose-500">*</span></label>
+                  <input id="adm-tgs-deadline" type="text" required placeholder="Contoh: 15 Jan 2027, 23:59"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Instruksi / Ketentuan Tugas (Opsional)</label>
+                <textarea id="adm-tgs-desc" rows="2" placeholder="Tuliskan instruksi pengerjaan tugas & ketentuan AI Transparency Note..."
+                  class="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-1.5">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  Tambahkan Tugas ke Kelas
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 2. Daftar Tugas Aktif (Edit / Hapus) -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100">
+              <h2 class="text-sm font-extrabold text-slate-900">Daftar Tugas Aktif (${assignments.length} Tugas)</h2>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${assignments.map(a => {
+                const isEditing = state.editTugasId === a.id;
+                return `
+                  <div class="p-5">
+                    ${isEditing ? `
+                      <form onsubmit="simpanEditTugasDosen(event, '${a.id}')" class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Tugas</label>
+                            <input id="edit-tgs-judul-${a.id}" type="text" required value="${escAttr(a.judul)}"
+                              class="w-full px-3 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl" />
+                          </div>
+                          <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tenggat Waktu</label>
+                            <input id="edit-tgs-deadline-${a.id}" type="text" required value="${escAttr(a.deadline)}"
+                              class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl" />
+                          </div>
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-bold text-slate-700 mb-1">Instruksi Tugas</label>
+                          <textarea id="edit-tgs-desc-${a.id}" rows="2" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl">${escAttr(a.deskripsi || '')}</textarea>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                          <button type="button" onclick="state.editTugasId=null; render();" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Batal</button>
+                          <button type="submit" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Simpan Perubahan</button>
+                        </div>
+                      </form>
+                    ` : `
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                          <p class="text-sm font-extrabold text-slate-900">${a.judul}</p>
+                          <p class="text-xs text-slate-500">Tenggat: <strong>${a.deadline}</strong></p>
+                          ${a.deskripsi ? `<p class="text-xs text-slate-600">${a.deskripsi}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <button type="button" onclick="state.adminTugasTab='${a.id}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                            state.adminTugasTab === a.id ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                          }">Periksa Pengumpulan</button>
+                          <button type="button" onclick="state.editTugasId='${a.id}'; render();" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
+                          <button type="button" onclick="hapusTugasDosen('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 3. Koreksi Pengumpulan, AI Transparency Note & Input Nilai Per Mahasiswa -->
+          ${aktifTugas ? `
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-6 border-b border-slate-100 space-y-3">
+                <div class="flex flex-wrap gap-1.5">
+                  ${assignments.map(a => `
+                    <button type="button" onclick="state.adminTugasTab='${a.id}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                      state.adminTugasTab === a.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">${a.judul}</button>
+                  `).join('')}
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900">Koreksi &amp; Penilaian: ${aktifTugas.judul}</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Periksa berkas, baca <strong>AI Transparency Note</strong> mahasiswa, lalu simpan nilai (0–100) serta catatan dosen.</p>
+                </div>
+              </div>
+
+              <div class="divide-y divide-slate-100">
+                ${mhsList.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-400">Belum ada mahasiswa terdaftar di kelas ini.</div>
+                ` : mhsList.map(m => {
+                  const tMhs = (m.tugas || []).find(x => x.id === aktifTugas.id) || { status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' };
+                  return `
+                    <div class="p-5 sm:p-6 space-y-3 hover:bg-slate-50/60">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p class="text-sm font-extrabold text-slate-900">${m.nama} <span class="font-mono text-xs text-indigo-600">(${m.nim})</span></p>
+                          ${tMhs.file ? `
+                            <p class="text-xs text-slate-600 mt-0.5">Berkas/Tautan: <strong>${tMhs.file}</strong> <span class="text-slate-400">• Dikirim ${tMhs.waktu}</span></p>
+                          ` : `
+                            <p class="text-xs text-slate-400 mt-0.5">Mahasiswa belum mengunggah berkas tugas ini.</p>
+                          `}
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold ${
+                          tMhs.status === 'Dinilai' ? 'bg-indigo-50 text-indigo-700' :
+                          tMhs.status === 'Menunggu Penilaian' ? 'bg-emerald-50 text-emerald-700' :
+                          'bg-amber-50 text-amber-700'
+                        }">${tMhs.status}</span>
+                      </div>
+
+                      ${tMhs.refleksi ? `
+                        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 text-xs text-slate-700">
+                          <span class="font-extrabold text-indigo-900">AI Transparency Note: </span>
+                          <em>"${tMhs.refleksi}"</em>
+                        </div>
+                      ` : ''}
+
+                      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
+                        <div class="sm:col-span-2">
+                          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nilai (0–100)</label>
+                          <input id="skor-tgs-${m.nim}-${aktifTugas.id}" type="number" min="0" max="100"
+                            value="${tMhs.skor !== null && tMhs.skor !== '' ? tMhs.skor : ''}" placeholder="0-100"
+                            class="w-full px-3 py-2 text-xs font-extrabold text-center bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div class="sm:col-span-7">
+                          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Catatan / Feedback Dosen</label>
+                          <input id="catatan-tgs-${m.nim}-${aktifTugas.id}" type="text"
+                            value="${escAttr(tMhs.catatanDosen || '')}" placeholder="Tulis catatan evaluasi untuk mahasiswa..."
+                            class="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div class="sm:col-span-3">
+                          <button type="button" onclick="simpanNilaiTugasMahasiswa('${m.nim}', '${aktifTugas.id}')"
+                            class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                            Simpan Nilai
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -2763,17 +3363,17 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Subdomain Portal Resmi</label>
-                  <input id="adm-custom-domain" type="text" required value="${dom}"
+                  <input id="adm-custom-domain" type="text" required value="${escAttr(dom)}"
                     class="w-full px-4 py-2.5 text-xs font-mono font-bold text-indigo-700 bg-indigo-50/50 border border-indigo-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Akses Login Mahasiswa</label>
-                  <input id="adm-set-kode-kelas" type="text" required value="${portalData.settings.kodeKelas}"
+                  <input id="adm-set-kode-kelas" type="text" required value="${escAttr(portalData.settings.kodeKelas)}"
                     class="w-full px-4 py-2.5 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN Keamanan Dosen</label>
-                  <input id="adm-set-pin-dosen" type="text" required value="${portalData.settings.pinDosen}"
+                  <input id="adm-set-pin-dosen" type="text" required value="${escAttr(portalData.settings.pinDosen)}"
                     class="w-full px-4 py-2.5 text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
@@ -2798,7 +3398,7 @@
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
               ${isCloud
-                ? 'Database Cloud Firestore (dedi-eduhub) sudah terhubung aktif! Seluruh presensi, tugas, dan nilai ujian mahasiswa otomatis tersinkron secara real-time antara HP mahasiswa dan laptop dosen.'
+                ? 'Database Cloud Firestore (dedi-eduhub) sudah terhubung aktif! Seluruh presensi, jadwal/RPS, tugas, dan nilai ujian mahasiswa otomatis tersinkron secara real-time antara HP mahasiswa dan laptop dosen.'
                 : 'Konfigurasi proyek dedi-eduhub sudah terpasang. Jika status masih Penyimpanan Lokal, pastikan Authentication (Anonymous) dan Firestore Database sudah diaktifkan di Firebase Console Anda.'}
             </p>
           </div>
@@ -2806,7 +3406,7 @@
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-base font-extrabold text-slate-900">Reset Seluruh Data ke Pengaturan Awal</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Mengembalikan seluruh pengaturan, materi, soal, dan daftar mahasiswa ke kondisi awal.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Mengembalikan seluruh pengaturan, jadwal/RPS, materi, tugas, soal, dan daftar mahasiswa ke kondisi awal.</p>
             </div>
             <button type="button" onclick="resetDataDemo()" class="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition shrink-0">
               Reset Data Awal
@@ -2824,6 +3424,7 @@
       const isLecturerPreview = state.halaman !== 'admin' && session.isAdminAuthenticated;
       const mhs = getMhs();
       const dom = portalData.settings.domain;
+      const infoMK = getCourseInfo();
 
       const navMhs = [
         { id: 'dashboard', label: 'Dashboard Bento', icon: 'layout-grid' },
@@ -2837,9 +3438,11 @@
 
       const navDosen = [
         { id: 'ringkasan', label: 'Ringkasan & Kontrol Sesi', icon: 'sliders-horizontal' },
+        { id: 'rps', label: 'Kelola Jadwal & RPS', icon: 'calendar-days' },
         { id: 'mahasiswa', label: 'Kelola Mahasiswa', icon: 'user-plus' },
         { id: 'absensi', label: 'Rekap & Matriks Absensi', icon: 'users' },
         { id: 'materi', label: 'Kelola Materi Kuliah', icon: 'folder-plus' },
+        { id: 'tugas', label: 'Kelola Tugas & Koreksi', icon: 'clipboard-check' },
         { id: 'ujian', label: 'Bank Soal & UTS/UAS', icon: 'file-question' },
         { id: 'nilai', label: 'Buku Nilai & Ekspor Excel', icon: 'file-spreadsheet' },
         { id: 'pengaturan', label: 'Pengaturan Sistem & Cloud', icon: 'settings' }
@@ -2856,9 +3459,11 @@
         else if (state.menuMhs === 'ujian') konten = renderMenuUjian();
       } else {
         if (state.menuDosen === 'ringkasan') konten = renderAdminRingkasan();
+        else if (state.menuDosen === 'rps') konten = renderAdminRps();
         else if (state.menuDosen === 'mahasiswa') konten = renderAdminMahasiswa();
         else if (state.menuDosen === 'absensi') konten = renderAdminAbsensi();
         else if (state.menuDosen === 'materi') konten = renderAdminMateri();
+        else if (state.menuDosen === 'tugas') konten = renderAdminTugas();
         else if (state.menuDosen === 'ujian') konten = renderAdminUjian();
         else if (state.menuDosen === 'nilai') konten = renderAdminNilai();
         else if (state.menuDosen === 'pengaturan') konten = renderAdminPengaturan();
@@ -2906,7 +3511,7 @@
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }">
               <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
-              <span>${item.label}</span>
+              <span class="truncate">${item.label}</span>
             </button>
           `).join('')}
         </nav>
@@ -2937,12 +3542,10 @@
           ` : ''}
 
           <div class="flex-1 flex">
-            <!-- Sidebar Desktop -->
             <aside class="hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200/80 sticky top-0 h-screen shrink-0">
               ${sidebarContent}
             </aside>
 
-            <!-- Drawer Mobile -->
             ${state.sidebarMobile ? `
               <div class="fixed inset-0 z-50 lg:hidden flex">
                 <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="state.sidebarMobile=false; render();"></div>
@@ -2952,7 +3555,6 @@
               </div>
             ` : ''}
 
-            <!-- Area Utama -->
             <div class="flex-1 flex flex-col min-w-0">
               <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -3023,6 +3625,10 @@
       finalisasiUjian,
       renderModalUjian,
       simpanKontrolSesi,
+      simpanInfoJadwalRutin,
+      simpanBarisRps,
+      simpanSemuaRps,
+      resetRpsDefault,
       tambahMahasiswaSatu,
       imporMahasiswaMassal,
       hapusMahasiswaSatu,
@@ -3030,6 +3636,10 @@
       cycleStatusAbsensi,
       tambahMateriDosen,
       hapusMateriDosen,
+      tambahTugasDosen,
+      simpanEditTugasDosen,
+      hapusTugasDosen,
+      simpanNilaiTugasMahasiswa,
       toggleKunciUjian,
       tambahSoalUjianDosen,
       hapusSoalUjianDosen,
@@ -3056,7 +3666,6 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    // Render segera tanpa menunggu resource eksternal lambat
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         render();
