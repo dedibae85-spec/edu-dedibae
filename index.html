@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dedi EduHub — Portal Perkuliahan &amp; Panel Dosen</title>
+  <title>Dedi EduHub — Portal Perkuliahan Resmi (edu.dedibae.my.id)</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons via CDN -->
@@ -171,6 +171,23 @@
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
+    // [SLOT KONFIGURASI FIREBASE PRODUKSI — TEMPEL KUNCI DARI FIREBASE CONSOLE]
+    // Cara mengisi (Gratis):
+    // 1. Buka https://console.firebase.google.com -> Buat Project baru (misal: dedi-eduhub)
+    // 2. Aktifkan Authentication -> Sign-in method -> Anonymous (Enable)
+    // 3. Aktifkan Firestore Database -> Create database -> Start in test mode
+    // 4. Buka Project Settings (ikon roda gigi) -> Your apps -> Web (</>) -> Salin firebaseConfig ke bawah ini:
+    // =========================================================================
+    const FIREBASE_PRODUCTION_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // =========================================================================
     // 1. KONFIGURASI STATIS DOSEN, RPS & PROMPT LAB
     // =========================================================================
     const BRAND = {
@@ -178,8 +195,7 @@
       dosen: 'Dedi, S.Pd., M.Pd., Ph.D., CertTEFL., CertCELT., CH., CH.t',
       kredensial: ['Ph.D.', 'CertTEFL', 'CertCELT', 'CH.', 'CH.t'],
       keahlian: 'Applied Linguistics, TEFL/CELT & Educational AI',
-      konsultasi: 'Kamis & Jumat, 13:00 – 15:00 WIB (Ruang Dosen / Zoom)',
-      pinDosen: 'dedi2026'
+      konsultasi: 'Kamis & Jumat, 13:00 – 15:00 WIB (Ruang Dosen / Zoom)'
     };
 
     const infoMK = {
@@ -189,7 +205,7 @@
       semester: 'Semester Ganjil 2026/2027',
       sks: 3,
       kelas: 'Kelas A',
-      jadwalRutin: 'Rabu, 08:00 – 10:30 WIB',
+      jadwalRutin: 'Rabu, 08:30 – 11:00 WIB',
       lokasi: 'Lab Bahasa & AI Lt. 3'
     };
 
@@ -242,15 +258,41 @@
     };
 
     // =========================================================================
-    // 2. DATA BAWAAN (DEFAULT PERSISTENT DATA)
+    // 2. TEMPLATE TUGAS & DATA AWAL PORTAL (edu.dedibae.my.id)
     // =========================================================================
+    function createTemplateTugas() {
+      return [
+        { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
+        { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
+        { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' },
+        { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
+      ];
+    }
+
+    function createStudentRecord(nim, nama, kelas = 'Kelas A', prodi = 'Pendidikan Bahasa Inggris') {
+      return {
+        nim: String(nim).trim(),
+        nama: String(nama).trim(),
+        kelas: String(kelas || 'Kelas A').trim(),
+        prodi: String(prodi || 'Pendidikan Bahasa Inggris').trim(),
+        absensi: {},
+        tugas: createTemplateTugas(),
+        ujian: {
+          uts: { status: 'Belum Dikerjakan', skor: null },
+          uas: { status: 'Belum Dikerjakan', skor: null }
+        }
+      };
+    }
+
     function createDefaultPortalData() {
       return {
         settings: {
           domain: 'edu.dedibae.my.id',
           pertemuanAktif: 9,
           kodePresensi: 'ENGAI09',
-          pengumuman: 'Selamat datang di Pertemuan 9! Silakan catat presensi dengan kode ENGAI09, unduh rubrik parafrase akademik, dan kumpulkan Tugas 4 disertai AI Transparency Note.'
+          kodeKelas: 'ENGAI2026',
+          pinDosen: 'dedi2026',
+          pengumuman: 'Selamat datang di Pertemuan 9! Silakan catat presensi hari ini dengan kode dari dosen, unduh rubrik parafrase akademik, dan kumpulkan Tugas 4 disertai AI Transparency Note.'
         },
         materi: [
           {
@@ -495,29 +537,34 @@
     }
 
     // =========================================================================
-    // 3. STATE APLIKASI & PERSISTENSI (FIRESTORE + LOCALSTORAGE FALLBACK)
+    // 3. STATE APLIKASI, KEAMANAN SESI & PERSISTENSI FIRESTORE
     // =========================================================================
-    const LOCAL_KEY = 'dedi_eduhub_engai301_v2';
+    const LOCAL_KEY = 'dedi_eduhub_prod_edu_dedibae_v1';
     let portalData = loadLocalData() || createDefaultPortalData();
     let db = null;
     let auth = null;
     let currentUser = null;
     let docRef = null;
-    let storageMode = 'Menyinkronkan...'; // 'Cloud Firestore' | 'Penyimpanan Lokal'
+    let storageMode = 'Penyimpanan Lokal'; // 'Cloud Firestore Aktif' | 'Penyimpanan Lokal'
+
+    const session = {
+      isAdminAuthenticated: false,
+      isStudentAuthenticated: false,
+      nimAktif: ''
+    };
 
     const state = {
       halaman: 'login',           // 'login' | 'dashboard' | 'admin'
       loginTab: 'mahasiswa',      // 'mahasiswa' | 'dosen'
       menuMhs: 'dashboard',       // 'dashboard' | 'rps' | 'presensi' | 'materi' | 'tugas' | 'nilai' | 'ujian'
-      menuDosen: 'ringkasan',     // 'ringkasan' | 'absensi' | 'materi' | 'ujian' | 'nilai' | 'pengaturan'
-      nimAktif: '2024081001',
+      menuDosen: 'ringkasan',     // 'ringkasan' | 'mahasiswa' | 'absensi' | 'materi' | 'ujian' | 'nilai' | 'pengaturan'
       sidebarMobile: false,
       promptTab: 'grammar',
       filterRps: 'Semua',
       cariMateri: '',
       katMateri: 'Semua',
+      cariMhsAdmin: '',
       tugasDipilihId: null,
-      // Admin Ujian Tab
       adminUjianTab: 'uts',
       // CBT Ujian Mahasiswa
       ujianAktifId: null,
@@ -543,7 +590,7 @@
       try {
         localStorage.setItem(LOCAL_KEY, JSON.stringify(portalData));
       } catch (e) {
-        // Abaikan jika dibatasi sandbox
+        // Abaikan jika dibatasi
       }
     }
 
@@ -556,20 +603,27 @@
             updatedAt: Date.now()
           });
         } catch (err) {
-          // Tetap aman tersimpan di localStorage
+          // Tetap tersimpan di localStorage
         }
       }
     }
 
     async function initCloudStorage() {
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (FIREBASE_PRODUCTION_CONFIG.apiKey && FIREBASE_PRODUCTION_CONFIG.apiKey.trim() !== '') {
+          firebaseConfig = FIREBASE_PRODUCTION_CONFIG;
+        }
+
+        if (!firebaseConfig) {
           storageMode = 'Penyimpanan Lokal';
           render();
           return;
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dedi-eduhub-app';
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dedi-eduhub-edu-dedibae';
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
@@ -587,7 +641,7 @@
         }
 
         docRef = doc(db, 'artifacts', appId, 'public', 'data', 'dedi_eduhub_state', 'engai301');
-        storageMode = 'Cloud Firestore';
+        storageMode = 'Cloud Firestore Aktif';
 
         onSnapshot(
           docRef,
@@ -622,11 +676,12 @@
     // =========================================================================
     // 4. HELPER KALKULASI & UTILITAS
     // =========================================================================
-    function getMhs(nim = state.nimAktif) {
+    function getMhs(nim = session.nimAktif) {
       return portalData.students[nim] || Object.values(portalData.students)[0];
     }
 
     function hitungKehadiran(mhs) {
+      if (!mhs) return { hadir: 0, izin: 0, alpha: 0, totalSesi: 9, persen: 0, layakUAS: false, pAktifDone: false };
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
       let hadir = 0, izin = 0, alpha = 0;
       for (let i = 1; i <= pAktif; i++) {
@@ -641,6 +696,7 @@
     }
 
     function hitungNilaiAkhir(mhs) {
+      if (!mhs) return { skorHadir: 0, skorTugas: 0, skorUts: 0, skorUas: 0, angka: 0, huruf: 'E', lulus: false };
       const keh = hitungKehadiran(mhs);
       const skorHadir = keh.persen;
 
@@ -736,25 +792,26 @@
     }
 
     // =========================================================================
-    // 5. AKSI LOGIN, NAVIGASI & SWITCH MODE DOSEN / MAHASISWA
+    // 5. AKSI LOGIN TERPISAH, KEAMANAN SESI & PRATINJAU DOSEN
     // =========================================================================
-    function quickFillMhs(nim) {
-      const elNim = document.getElementById('login-nim');
-      const elPass = document.getElementById('login-pass');
-      if (elNim) elNim.value = nim;
-      if (elPass) elPass.value = 'EDUHUB-2026';
-      showToast(`NIM ${nim} (${portalData.students[nim].nama}) siap masuk.`, 'indigo');
-    }
-
     function prosesLoginMahasiswa(e) {
       e.preventDefault();
       const nim = document.getElementById('login-nim').value.trim();
-      if (portalData.students[nim]) {
-        state.nimAktif = nim;
-      } else {
-        state.nimAktif = '2024081001';
-        showToast('NIM tamu digunakan. Masuk sebagai Alya Putri Ramadhani.', 'amber');
+      const kodeKelasInput = document.getElementById('login-kode-kelas').value.trim().toUpperCase();
+      const kodeKelasResmi = (portalData.settings.kodeKelas || 'ENGAI2026').toUpperCase();
+
+      if (!portalData.students[nim]) {
+        showToast('NIM tidak terdaftar pada kelas ini. Hubungi dosen pengampu.', 'rose');
+        return;
       }
+      if (kodeKelasInput !== kodeKelasResmi) {
+        showToast('Kode Akses Kelas tidak sesuai!', 'rose');
+        return;
+      }
+
+      session.isStudentAuthenticated = true;
+      session.isAdminAuthenticated = false;
+      session.nimAktif = nim;
       state.halaman = 'dashboard';
       state.menuMhs = 'dashboard';
       showToast(`Selamat datang di ${BRAND.nama}, ${getMhs().nama}!`);
@@ -764,40 +821,52 @@
     function prosesLoginDosen(e) {
       e.preventDefault();
       const pin = document.getElementById('login-pin-dosen').value.trim();
-      if (pin !== BRAND.pinDosen) {
-        showToast('PIN Dosen salah! Gunakan PIN demo: dedi2026', 'rose');
+      const pinResmi = portalData.settings.pinDosen || 'dedi2026';
+
+      if (pin !== pinResmi) {
+        showToast('PIN Akses Dosen tidak valid!', 'rose');
         return;
       }
+
+      session.isAdminAuthenticated = true;
+      session.isStudentAuthenticated = false;
       state.halaman = 'admin';
       state.menuDosen = 'ringkasan';
-      showToast(`Selamat datang di Panel Dosen, ${BRAND.dosen}!`, 'indigo');
+      showToast(`Login Admin berhasil. Selamat datang, ${BRAND.dosen}!`, 'indigo');
       render();
     }
 
-    function switchKeModeDosen() {
+    function masukPratinjauMahasiswa() {
+      if (!session.isAdminAuthenticated) return;
+      const daftarNim = Object.keys(portalData.students);
+      if (daftarNim.length === 0) {
+        showToast('Tambahkan minimal 1 mahasiswa di menu Kelola Mahasiswa untuk pratinjau.', 'amber');
+        return;
+      }
+      if (!session.nimAktif || !portalData.students[session.nimAktif]) {
+        session.nimAktif = daftarNim[0];
+      }
+      state.halaman = 'dashboard';
+      state.menuMhs = 'dashboard';
+      state.sidebarMobile = false;
+      showToast(`Pratinjau Sisi Mahasiswa aktif (${getMhs().nama}).`, 'indigo');
+      render();
+    }
+
+    function kembaliKePanelDosen() {
+      if (!session.isAdminAuthenticated) return;
       state.halaman = 'admin';
       state.sidebarMobile = false;
-      showToast('Beralih ke Panel Khusus Dosen (Admin Mode).', 'indigo');
-      render();
-    }
-
-    function switchKeModeMahasiswa() {
-      state.halaman = 'dashboard';
-      state.sidebarMobile = false;
-      showToast(`Pratinjau Tampilan Mahasiswa: ${getMhs().nama}`, 'emerald');
       render();
     }
 
     function logout() {
+      session.isAdminAuthenticated = false;
+      session.isStudentAuthenticated = false;
+      session.nimAktif = '';
       state.halaman = 'login';
       state.sidebarMobile = false;
-      showToast('Kembali ke halaman Login.', 'indigo');
-      render();
-    }
-
-    function switchAkunMhs(nim) {
-      state.nimAktif = nim;
-      showToast(`Beralih ke akun ${getMhs().nama} (${nim})`, 'indigo');
+      showToast('Sesi berakhir. Anda telah keluar.', 'indigo');
       render();
     }
 
@@ -809,6 +878,7 @@
     }
 
     function gantiMenuDosen(menu) {
+      if (!session.isAdminAuthenticated) return;
       state.menuDosen = menu;
       state.sidebarMobile = false;
       render();
@@ -823,13 +893,13 @@
       const kodeInput = document.getElementById('input-kode-presensi').value.trim().toUpperCase();
       const kodeResmi = (portalData.settings.kodePresensi || 'ENGAI09').toUpperCase();
       if (kodeInput !== kodeResmi) {
-        showToast(`Kode presensi tidak sesuai. Gunakan kode aktif: ${kodeResmi}`, 'rose');
+        showToast('Kode presensi tidak valid. Periksa kode yang dibagikan dosen di kelas.', 'rose');
         return;
       }
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
       getMhs().absensi[pAktif] = 'Hadir';
       await persistData();
-      showToast(`Presensi Pertemuan ${pAktif} tercatat HADIR dan tersimpan permanen!`);
+      showToast(`Presensi Pertemuan ${pAktif} tercatat HADIR dan tersimpan!`);
       render();
     }
 
@@ -932,7 +1002,7 @@
       }
       await persistData();
       tutupModal('modal-tugas');
-      showToast(`Tugas "${t.judul}" tersimpan permanen!`);
+      showToast(`Tugas "${t.judul}" berhasil dikirim dan tersimpan!`);
       render();
     }
 
@@ -1036,7 +1106,7 @@
       await persistData();
       state.hasilUjian = { jenis: u.jenis, singkat: u.singkat, benar, total: u.soal.length, skor, review };
       state.konfirmasiUjian = false;
-      showToast(`Ujian ${u.singkat} selesai! Skor ${skor} tersimpan permanen.`);
+      showToast(`Ujian ${u.singkat} selesai! Skor ${skor} tersimpan.`);
       renderModalUjian();
       render();
     }
@@ -1187,20 +1257,121 @@
     }
 
     // =========================================================================
-    // 8. AKSI ADMIN PANEL DOSEN (6 MODUL LENGKAP)
+    // 8. AKSI ADMIN PANEL DOSEN (7 MODUL TERMASUK KELOLA MAHASISWA)
     // =========================================================================
     async function simpanKontrolSesi(e) {
       e.preventDefault();
       const p = Number(document.getElementById('adm-pertemuan').value);
-      const kode = document.getElementById('adm-kode-presensi').value.trim().toUpperCase();
+      const kodePresensi = document.getElementById('adm-kode-presensi').value.trim().toUpperCase();
+      const kodeKelas = document.getElementById('adm-kode-kelas').value.trim().toUpperCase();
       const pengumuman = document.getElementById('adm-pengumuman').value.trim();
 
       portalData.settings.pertemuanAktif = p;
-      portalData.settings.kodePresensi = kode || 'ENGAI09';
+      portalData.settings.kodePresensi = kodePresensi || 'ENGAI09';
+      portalData.settings.kodeKelas = kodeKelas || 'ENGAI2026';
       portalData.settings.pengumuman = pengumuman;
       await persistData();
-      showToast(`Kontrol sesi P${p} (Kode: ${portalData.settings.kodePresensi}) berhasil disimpan!`);
+      showToast(`Kontrol sesi P${p} berhasil disimpan!`);
       render();
+    }
+
+    async function tambahMahasiswaSatu(e) {
+      e.preventDefault();
+      const nim = document.getElementById('adm-mhs-nim').value.trim();
+      const nama = document.getElementById('adm-mhs-nama').value.trim();
+      const kelas = document.getElementById('adm-mhs-kelas').value.trim() || 'Kelas A';
+      const prodi = document.getElementById('adm-mhs-prodi').value.trim() || 'Pendidikan Bahasa Inggris';
+
+      if (!nim || !nama) return;
+      const sudahAda = Boolean(portalData.students[nim]);
+      if (sudahAda) {
+        portalData.students[nim].nama = nama;
+        portalData.students[nim].kelas = kelas;
+        portalData.students[nim].prodi = prodi;
+      } else {
+        portalData.students[nim] = createStudentRecord(nim, nama, kelas, prodi);
+      }
+      await persistData();
+      showToast(sudahAda ? `Data mahasiswa NIM ${nim} diperbarui.` : `Mahasiswa ${nama} (${nim}) berhasil ditambahkan!`);
+      render();
+    }
+
+    async function imporMahasiswaMassal(e) {
+      e.preventDefault();
+      const raw = document.getElementById('adm-mhs-bulk').value.trim();
+      if (!raw) {
+        showToast('Tempel daftar NIM dan Nama mahasiswa terlebih dahulu.', 'amber');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let baruCount = 0;
+      let updateCount = 0;
+
+      lines.forEach(line => {
+        // Mendukung pemisah Tab (copy langsung dari Excel), Titik Koma (;), atau Koma (,)
+        const parts = line.includes('\t')
+          ? line.split('\t')
+          : line.includes(';')
+            ? line.split(';')
+            : line.split(',');
+
+        const nim = (parts[0] || '').trim();
+        const nama = (parts[1] || '').trim();
+        const kelas = (parts[2] || 'Kelas A').trim();
+        const prodi = (parts[3] || 'Pendidikan Bahasa Inggris').trim();
+
+        // Lewati baris header jika ikut ter-copy (misal: "NIM" / "No")
+        if (!nim || !nama || nim.toLowerCase() === 'nim' || nim.toLowerCase() === 'no') return;
+
+        if (portalData.students[nim]) {
+          portalData.students[nim].nama = nama;
+          portalData.students[nim].kelas = kelas;
+          portalData.students[nim].prodi = prodi;
+          updateCount++;
+        } else {
+          portalData.students[nim] = createStudentRecord(nim, nama, kelas, prodi);
+          baruCount++;
+        }
+      });
+
+      await persistData();
+      showToast(`Impor selesai: ${baruCount} mahasiswa baru ditambahkan, ${updateCount} diperbarui.`);
+      render();
+    }
+
+    function hapusMahasiswaSatu(nim) {
+      const m = portalData.students[nim];
+      if (!m) return;
+      bukaKonfirmasi(
+        'Hapus Data Mahasiswa?',
+        `Mahasiswa "${m.nama}" (NIM: ${nim}) beserta riwayat absensi dan nilainya akan dihapus dari kelas.`,
+        async () => {
+          delete portalData.students[nim];
+          if (session.nimAktif === nim) session.nimAktif = '';
+          await persistData();
+          showToast(`Data ${m.nama} telah dihapus.`, 'amber');
+          render();
+        }
+      );
+    }
+
+    function hapusSemuaMahasiswa() {
+      const jumlah = Object.keys(portalData.students).length;
+      if (jumlah === 0) {
+        showToast('Daftar mahasiswa sudah kosong.', 'amber');
+        return;
+      }
+      bukaKonfirmasi(
+        'Kosongkan Seluruh Daftar Mahasiswa?',
+        `Semua ${jumlah} data mahasiswa (termasuk akun sample) akan dihapus agar Anda bisa mengimpor daftar mahasiswa kelas asli.`,
+        async () => {
+          portalData.students = {};
+          session.nimAktif = '';
+          await persistData();
+          showToast('Daftar mahasiswa dikosongkan. Silakan impor daftar mahasiswa Anda.', 'emerald');
+          render();
+        }
+      );
     }
 
     async function cycleStatusAbsensi(nim, p) {
@@ -1237,7 +1408,7 @@
       };
       portalData.materi.unshift(baru);
       await persistData();
-      showToast(`Materi "${judul}" berhasil ditambahkan dan langsung tersedia bagi mahasiswa!`);
+      showToast(`Materi "${judul}" berhasil dipublikasikan!`);
       render();
     }
 
@@ -1278,7 +1449,7 @@
         kunciIndex
       });
       await persistData();
-      showToast(`Soal baru berhasil ditambahkan ke bank soal ${u.singkat}!`);
+      showToast(`Soal baru ditambahkan ke bank soal ${u.singkat}!`);
       render();
     }
 
@@ -1350,28 +1521,34 @@
         ''
       ];
 
-      // UTF-8 BOM (\uFEFF) agar Microsoft Excel otomatis mengenali karakter & kolom dengan rapi
       const csvContent = '\uFEFF' + [...meta, header.join(','), ...rows].join('\r\n');
       unduhFile(`Rekap_Nilai_${infoMK.kode}_${dom.replace(/\./g, '_')}.csv`, csvContent, 'text/csv;charset=utf-8;');
-      showToast('File Excel (.CSV) rekap nilai seluruh mahasiswa berhasil diunduh!');
+      showToast('File Excel (.CSV) rekap nilai berhasil diunduh!');
     }
 
-    async function simpanPengaturanDomain(domainBaru) {
-      const clean = domainBaru.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
-      if (!clean) {
-        showToast('Nama subdomain tidak boleh kosong.', 'rose');
+    async function simpanPengaturanSistem(e) {
+      e.preventDefault();
+      const domainBaru = document.getElementById('adm-custom-domain').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+      const kodeKelasBaru = document.getElementById('adm-set-kode-kelas').value.trim().toUpperCase();
+      const pinBaru = document.getElementById('adm-set-pin-dosen').value.trim();
+
+      if (!domainBaru || !kodeKelasBaru || !pinBaru) {
+        showToast('Subdomain, Kode Kelas, dan PIN Dosen wajib diisi.', 'rose');
         return;
       }
-      portalData.settings.domain = clean;
+
+      portalData.settings.domain = domainBaru;
+      portalData.settings.kodeKelas = kodeKelasBaru;
+      portalData.settings.pinDosen = pinBaru;
       await persistData();
-      showToast(`Subdomain portal berhasil diperbarui ke: ${clean}`, 'indigo');
+      showToast('Pengaturan domain & keamanan akses berhasil diperbarui!', 'indigo');
       render();
     }
 
     function resetDataDemo() {
       bukaKonfirmasi(
         'Reset Seluruh Data ke Pengaturan Awal?',
-        'Seluruh perubahan presensi, tugas baru, soal tambahan, dan nilai yang diubah akan dikembalikan ke data demo awal.',
+        'Seluruh perubahan akan dikembalikan ke data awal dengan domain resmi edu.dedibae.my.id.',
         async () => {
           portalData = createDefaultPortalData();
           await persistData();
@@ -1382,7 +1559,7 @@
     }
 
     // =========================================================================
-    // 9. RENDER HALAMAN LOGIN GANDA (MAHASISWA NIM & PANEL DOSEN)
+    // 9. RENDER HALAMAN LOGIN PRODUKSI (TANPA TOMBOL DEMO TERBUKA)
     // =========================================================================
     function renderLogin() {
       const dom = portalData.settings.domain;
@@ -1407,7 +1584,7 @@
                   <p class="text-[11px] uppercase tracking-wider font-bold text-indigo-200">${infoMK.kode} • ${infoMK.sks} SKS • ${infoMK.kelas}</p>
                   <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight mt-1">${infoMK.nama}</h1>
                   <p class="text-xs text-indigo-100 mt-3 leading-relaxed">
-                    Hub perkuliahan interaktif untuk jadwal &amp; RPS, presensi harian, materi, pengumpulan tugas, nilai akhir, serta portal ujian UTS &amp; UAS.
+                    Portal perkuliahan resmi untuk jadwal &amp; RPS, presensi harian, materi kuliah, pengumpulan tugas, transkrip nilai, serta ujian UTS &amp; UAS.
                   </p>
                 </div>
                 <div class="mt-8 pt-6 border-t border-white/15 space-y-1.5 text-xs">
@@ -1415,12 +1592,12 @@
                   <p class="font-bold text-white leading-snug break-words">${BRAND.dosen}</p>
                   <div class="flex items-center justify-between pt-2 text-[11px] text-indigo-200">
                     <span>${infoMK.semester}</span>
-                    <span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">${storageMode}</span>
+                    <span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">${dom}</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Sisi Kanan Form Login Ganda -->
+              <!-- Sisi Kanan Form Login Terproteksi -->
               <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
                 <!-- Tab Switcher Login Mahasiswa vs Login Dosen -->
                 <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/70 mb-6">
@@ -1429,75 +1606,65 @@
                       isMhs ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
-                    <span>Login Mahasiswa (NIM)</span>
+                    <span>Login Mahasiswa</span>
                   </button>
                   <button type="button" onclick="state.loginTab='dosen'; render();"
                     class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
                       !isMhs ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    <span>Panel Khusus Dosen</span>
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span>Login Dosen</span>
                   </button>
                 </div>
 
                 ${isMhs ? `
                   <div class="mb-5">
                     <h2 class="text-xl font-extrabold text-slate-900">Masuk Portal Mahasiswa</h2>
-                    <p class="text-xs text-slate-500 mt-1">Masukkan NIM Anda untuk mengakses presensi, materi, tugas, nilai, dan ujian.</p>
+                    <p class="text-xs text-slate-500 mt-1">Gunakan <strong>NIM terdaftar</strong> serta <strong>Kode Akses Kelas</strong> yang dibagikan oleh dosen.</p>
                   </div>
 
                   <form onsubmit="prosesLoginMahasiswa(event)" class="space-y-4">
                     <div>
                       <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Induk Mahasiswa (NIM)</label>
-                      <input id="login-nim" type="text" required placeholder="Contoh: 2024081001"
+                      <input id="login-nim" type="text" required autocomplete="username" placeholder="Masukkan NIM Anda"
                         class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi / Kode Kelas (Opsional untuk Demo)</label>
-                      <input id="login-pass" type="password" placeholder="Masukkan kata sandi atau langsung klik Masuk"
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Akses Kelas</label>
+                      <input id="login-kode-kelas" type="password" required placeholder="Masukkan Kode Kelas dari Dosen"
                         class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition inline-flex items-center justify-center gap-2">
-                      <span>Masuk ke Portal Mahasiswa</span>
+                      <span>Masuk ke Ruang Kuliah</span>
                       <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
                   </form>
 
-                  <div class="mt-6 pt-5 border-t border-slate-100">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Isi Cepat Demo (4 Akun Mahasiswa)</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      ${Object.values(portalData.students).map(s => `
-                        <button type="button" onclick="quickFillMhs('${s.nim}')" class="p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left transition">
-                          <p class="text-xs font-extrabold text-slate-900 truncate">${s.nama}</p>
-                          <p class="text-[11px] font-mono text-indigo-600 font-semibold">NIM: ${s.nim}</p>
-                        </button>
-                      `).join('')}
-                    </div>
+                  <div class="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 flex items-start gap-2.5">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+                    <p>Jika NIM Anda belum terdaftar atau lupa Kode Akses Kelas, silakan konfirmasi langsung kepada <strong>${BRAND.dosen}</strong> saat jam perkuliahan.</p>
                   </div>
                 ` : `
                   <div class="mb-5">
-                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mb-1.5">Akses Administrator Perkuliahan</span>
-                    <h2 class="text-xl font-extrabold text-slate-900">Masuk Panel Khusus Dosen</h2>
-                    <p class="text-xs text-slate-500 mt-1 break-words">Kelola sesi presensi, materi, bank soal UTS/UAS, dan ekspor nilai Excel untuk <strong class="text-slate-800">${BRAND.dosen}</strong>.</p>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mb-1.5">Area Terproteksi Dosen Pengampu</span>
+                    <h2 class="text-xl font-extrabold text-slate-900">Masuk Panel Administrasi Dosen</h2>
+                    <p class="text-xs text-slate-500 mt-1 break-words">Akses khusus untuk <strong class="text-slate-800">${BRAND.dosen}</strong>.</p>
                   </div>
 
                   <form onsubmit="prosesLoginDosen(event)" class="space-y-4">
                     <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN Akses Dosen (Demo Terisi Otomatis)</label>
-                      <input id="login-pin-dosen" type="text" required value="${BRAND.pinDosen}"
-                        class="w-full px-4 py-3 text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN Keamanan Dosen</label>
+                      <input id="login-pin-dosen" type="password" required autocomplete="current-password" placeholder="Masukkan PIN Dosen"
+                        class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
                     </div>
                     <button type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-lg transition inline-flex items-center justify-center gap-2">
                       <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
-                      <span>Buka Panel Khusus Dosen →</span>
+                      <span>Verifikasi &amp; Buka Panel Dosen →</span>
                     </button>
                   </form>
 
-                  <div class="mt-6 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 space-y-1">
-                    <p class="font-bold">Fitur Admin Panel Dosen:</p>
-                    <p class="text-indigo-700">• Atur kode presensi harian &amp; ubah status absensi mahasiswa per pertemuan.</p>
-                    <p class="text-indigo-700">• Tambah materi kuliah &amp; soal pilihan ganda UTS/UAS secara langsung.</p>
-                    <p class="text-indigo-700">• Edit nilai dan ekspor rekap nilai seluruh mahasiswa ke Excel (.CSV).</p>
+                  <div class="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500">
+                    PIN dapat diperbarui kapan saja melalui menu <strong>Pengaturan Sistem</strong> di dalam Panel Dosen.
                   </div>
                 `}
               </div>
@@ -1513,7 +1680,7 @@
     }
 
     // =========================================================================
-    // 10. RENDER MODUL-MODUL MAHASISWA (7 HALAMAN)
+    // 10. RENDER MODUL-MODUL MAHASISWA (7 HALAMAN BENTO INTERAKTIF)
     // =========================================================================
     function renderDashboardBento() {
       const mhs = getMhs();
@@ -1531,7 +1698,6 @@
 
       return `
         <div class="space-y-5 animate-fade-up">
-          <!-- Banner Pengumuman dari Dosen -->
           ${portalData.settings.pengumuman ? `
             <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200/80 flex items-start gap-3 text-xs text-indigo-950">
               <i data-lucide="megaphone" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
@@ -1779,7 +1945,6 @@
       const mhs = getMhs();
       const keh = hitungKehadiran(mhs);
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
-      const kodeResmi = portalData.settings.kodePresensi || 'ENGAI09';
       const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8];
 
       return `
@@ -1791,25 +1956,20 @@
               </span>
               <h1 class="text-lg font-extrabold text-slate-900">${rpsAktif.topik}</h1>
               <p class="text-xs text-slate-500">${infoMK.jadwalRutin} • ${infoMK.lokasi}</p>
-              <p class="text-xs text-indigo-700 font-semibold pt-1">
-                Kode Demo Presensi: <span class="font-mono bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg">${kodeResmi}</span>
-              </p>
+              <p class="text-xs text-slate-600 pt-1">Masukkan kode presensi yang diumumkan oleh dosen pengampu saat perkuliahan berlangsung.</p>
             </div>
 
             <div class="lg:col-span-6">
               ${keh.pAktifDone ? `
                 <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
                   <p class="text-sm font-extrabold text-emerald-800">✓ Presensi Pertemuan ${pAktif} Tercatat Hadir!</p>
-                  <p class="text-xs text-emerald-700">Total kehadiran: <strong>${keh.hadir}/${keh.totalSesi} (${keh.persen}%)</strong> • Tersimpan permanen.</p>
+                  <p class="text-xs text-emerald-700">Total kehadiran: <strong>${keh.hadir}/${keh.totalSesi} (${keh.persen}%)</strong></p>
                 </div>
               ` : `
                 <form onsubmit="submitPresensiMahasiswa(event)" class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
                   <div>
-                    <div class="flex items-center justify-between mb-1">
-                      <label class="text-xs font-bold text-slate-700">Masukkan Kode Presensi</label>
-                      <button type="button" onclick="document.getElementById('input-kode-presensi').value='${kodeResmi}'" class="text-[11px] font-bold text-indigo-600 hover:underline">Isi Otomatis</button>
-                    </div>
-                    <input id="input-kode-presensi" type="text" required placeholder="Ketik ${kodeResmi}"
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Presensi Hari Ini</label>
+                    <input id="input-kode-presensi" type="text" required placeholder="Masukkan kode dari dosen"
                       class="w-full px-4 py-2.5 text-sm font-mono uppercase bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-md shadow-emerald-500/20 transition">
@@ -2088,13 +2248,13 @@
     }
 
     // =========================================================================
-    // 11. RENDER 6 MODUL PANEL KHUSUS DOSEN (ADMIN PANEL)
+    // 11. RENDER 7 MODUL PANEL KHUSUS DOSEN (ADMIN PANEL)
     // =========================================================================
     function renderAdminRingkasan() {
       const mhsList = Object.values(portalData.students);
       const totalMhs = mhsList.length;
-      const rataHadir = Math.round(mhsList.reduce((acc, m) => acc + hitungKehadiran(m).persen, 0) / totalMhs);
-      const rataNilai = (mhsList.reduce((acc, m) => acc + hitungNilaiAkhir(m).angka, 0) / totalMhs).toFixed(1);
+      const rataHadir = totalMhs > 0 ? Math.round(mhsList.reduce((acc, m) => acc + hitungKehadiran(m).persen, 0) / totalMhs) : 0;
+      const rataNilai = totalMhs > 0 ? (mhsList.reduce((acc, m) => acc + hitungNilaiAkhir(m).angka, 0) / totalMhs).toFixed(1) : '0.0';
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
 
       return `
@@ -2103,7 +2263,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-bold uppercase text-slate-400">Mahasiswa Terdaftar</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${totalMhs} <span class="text-xs font-semibold text-indigo-600">Kelas A</span></p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${totalMhs} <span class="text-xs font-semibold text-indigo-600">Orang</span></p>
             </div>
             <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-bold uppercase text-slate-400">Rata-rata Kehadiran</p>
@@ -2123,24 +2283,29 @@
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <div class="mb-5">
               <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Kontrol Sesi Real-Time</span>
-              <h2 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Pertemuan Aktif, Kode Presensi &amp; Pengumuman</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Perubahan yang Anda simpan di sini langsung tampil pada Dashboard seluruh mahasiswa.</p>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Pertemuan Aktif, Kode Presensi &amp; Kode Kelas</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Perubahan yang Anda simpan langsung diterapkan untuk seluruh mahasiswa.</p>
             </div>
 
             <form onsubmit="simpanKontrolSesi(event)" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Pertemuan Berjalan (P1 – P16)</label>
-                  <select id="adm-pertemuan" class="w-full px-4 py-3 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <select id="adm-pertemuan" class="w-full px-3.5 py-3 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     ${rpsList.map(r => `
-                      <option value="${r.p}" ${pAktif === r.p ? 'selected' : ''}>Pertemuan ${r.p} — ${r.topik}</option>
+                      <option value="${r.p}" ${pAktif === r.p ? 'selected' : ''}>P${r.p} — ${r.topik}</option>
                     `).join('')}
                   </select>
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Presensi Hari Ini</label>
                   <input id="adm-kode-presensi" type="text" required value="${portalData.settings.kodePresensi}"
-                    class="w-full px-4 py-3 text-sm font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    class="w-full px-4 py-3 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Akses Login Kelas</label>
+                  <input id="adm-kode-kelas" type="text" required value="${portalData.settings.kodeKelas}"
+                    class="w-full px-4 py-3 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
               <div>
@@ -2159,6 +2324,135 @@
       `;
     }
 
+    function renderAdminMahasiswa() {
+      const mhsList = Object.values(portalData.students).filter(m =>
+        m.nama.toLowerCase().includes(state.cariMhsAdmin.toLowerCase()) ||
+        m.nim.toLowerCase().includes(state.cariMhsAdmin.toLowerCase())
+      );
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Grid 2 Kolom: Tambah Satuan & Impor Massal Excel -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Tambah 1 Mahasiswa -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Input Satuan</span>
+                <h2 class="text-base font-extrabold text-slate-900 mt-2">Tambah / Perbarui Mahasiswa</h2>
+                <form onsubmit="tambahMahasiswaSatu(event)" class="mt-4 space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">NIM Mahasiswa <span class="text-rose-500">*</span></label>
+                    <input id="adm-mhs-nim" type="text" required placeholder="Contoh: 2024081005"
+                      class="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input id="adm-mhs-nama" type="text" required placeholder="Nama lengkap mahasiswa"
+                      class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Kelas</label>
+                      <input id="adm-mhs-kelas" type="text" value="Kelas A"
+                        class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Program Studi</label>
+                      <input id="adm-mhs-prodi" type="text" value="Pendidikan Bahasa Inggris"
+                        class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center justify-center gap-1.5">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    Simpan Mahasiswa
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Form Impor Massal Copy-Paste Excel -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Impor Cepat dari Excel / CSV</span>
+                <h2 class="text-base font-extrabold text-slate-900 mt-2">Impor Massal Daftar Mahasiswa Kelas</h2>
+                <p class="text-xs text-slate-500 mt-1">Salin langsung kolom <strong>NIM</strong> dan <strong>Nama Mahasiswa</strong> dari Microsoft Excel lalu tempel di kotak bawah ini (1 mahasiswa per baris).</p>
+                <form onsubmit="imporMahasiswaMassal(event)" class="mt-3.5 space-y-3">
+                  <textarea id="adm-mhs-bulk" rows="5" placeholder="Contoh format (boleh dipisah Tab dari Excel atau koma):&#10;2024081010&#9;Siti Nurhaliza&#9;Kelas A&#10;2024081011&#9;Budi Santoso&#9;Kelas A"
+                    class="w-full px-4 py-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-400">NIM yang sudah ada otomatis diperbarui namanya tanpa menghapus nilai.</span>
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5">
+                      <i data-lucide="upload" class="w-4 h-4"></i>
+                      Impor Daftar Mahasiswa
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Daftar Mahasiswa Terdaftar -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 flex-1">
+                <div class="relative flex-1 max-w-xs">
+                  <input type="text" value="${state.cariMhsAdmin}" oninput="state.cariMhsAdmin=this.value; render();"
+                    placeholder="Cari NIM atau nama mahasiswa..."
+                    class="w-full pl-9 pr-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-600">Total: ${Object.keys(portalData.students).length} Mahasiswa</span>
+              </div>
+              <button onclick="hapusSemuaMahasiswa()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
+                Kosongkan Daftar (Hapus Sample)
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3.5">NIM</th>
+                    <th class="px-5 py-3.5">Nama Mahasiswa</th>
+                    <th class="px-5 py-3.5">Kelas &amp; Prodi</th>
+                    <th class="px-5 py-3.5 text-center">Kehadiran</th>
+                    <th class="px-5 py-3.5 text-center">Nilai Akhir</th>
+                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${mhsList.length === 0 ? `
+                    <tr>
+                      <td colspan="6" class="px-6 py-10 text-center text-slate-400">
+                        Belum ada mahasiswa terdaftar. Gunakan form di atas untuk menambahkan atau mengimpor daftar mahasiswa kelas Anda.
+                      </td>
+                    </tr>
+                  ` : mhsList.map(m => {
+                    const keh = hitungKehadiran(m);
+                    const n = hitungNilaiAkhir(m);
+                    return `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5 font-mono font-bold text-indigo-700">${m.nim}</td>
+                        <td class="px-5 py-3.5 font-extrabold text-slate-900">${m.nama}</td>
+                        <td class="px-5 py-3.5 text-slate-500">${m.kelas} • ${m.prodi}</td>
+                        <td class="px-5 py-3.5 text-center font-bold text-emerald-700">${keh.persen}%</td>
+                        <td class="px-5 py-3.5 text-center font-extrabold text-slate-900">${n.angka} (${n.huruf})</td>
+                        <td class="px-5 py-3.5 text-right">
+                          <button onclick="hapusMahasiswaSatu('${m.nim}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition">
+                            Hapus
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderAdminAbsensi() {
       const mhsList = Object.values(portalData.students);
       const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
@@ -2171,7 +2465,7 @@
               <h1 class="text-lg font-extrabold text-slate-900">Rekap &amp; Matriks Absensi Mahasiswa</h1>
               <p class="text-xs text-slate-500 mt-0.5">Klik badge status pada sel tabel untuk mengubah status kehadiran secara langsung (<strong>Hadir → Izin → Alpha → Belum Absen</strong>).</p>
             </div>
-            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0">Kode Aktif: ${portalData.settings.kodePresensi}</span>
+            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0">Kode Presensi: ${portalData.settings.kodePresensi}</span>
           </div>
 
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -2185,7 +2479,9 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${mhsList.map(m => {
+                  ${mhsList.length === 0 ? `
+                    <tr><td colspan="${sesiDitampilkan.length + 2}" class="px-6 py-8 text-center text-slate-400">Belum ada data mahasiswa.</td></tr>
+                  ` : mhsList.map(m => {
                     const keh = hitungKehadiran(m);
                     return `
                       <tr class="hover:bg-slate-50/70">
@@ -2223,7 +2519,6 @@
     function renderAdminMateri() {
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- Form Tambah Materi -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <h1 class="text-lg font-extrabold text-slate-900">Tambah Materi Perkuliahan Baru</h1>
             <p class="text-xs text-slate-500 mt-0.5">Materi yang ditambahkan otomatis muncul di portal mahasiswa dan dapat diunduh sebagai file <strong>.TXT</strong> resmi.</p>
@@ -2265,7 +2560,6 @@
             </form>
           </div>
 
-          <!-- Daftar Materi Aktif -->
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100">
               <h2 class="text-sm font-extrabold text-slate-900">Daftar Materi Terpublikasi (${portalData.materi.length})</h2>
@@ -2300,7 +2594,6 @@
 
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- Header & Tab UTS / UAS -->
           <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-2">
               <button onclick="state.adminUjianTab='uts'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
@@ -2319,7 +2612,6 @@
             </button>
           </div>
 
-          <!-- Form Tambah Soal Baru -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <h2 class="text-base font-extrabold text-slate-900">Tambah Soal Pilihan Ganda Baru ke ${u.singkat}</h2>
             <form onsubmit="tambahSoalUjianDosen(event)" class="mt-4 space-y-4">
@@ -2351,7 +2643,6 @@
             </form>
           </div>
 
-          <!-- Daftar Soal Aktif -->
           <div class="space-y-3">
             ${u.soal.map((s, idx) => `
               <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -2406,7 +2697,9 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${mhsList.map(m => {
+                  ${mhsList.length === 0 ? `
+                    <tr><td colspan="7" class="px-6 py-8 text-center text-slate-400">Belum ada data mahasiswa.</td></tr>
+                  ` : mhsList.map(m => {
                     const n = hitungNilaiAkhir(m);
                     return `
                       <tr class="hover:bg-slate-50/70">
@@ -2447,61 +2740,71 @@
 
     function renderAdminPengaturan() {
       const dom = portalData.settings.domain;
+      const isCloud = storageMode === 'Cloud Firestore Aktif';
 
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- Pilihan Subdomain Resmi -->
+          <!-- Pengaturan Subdomain & Keamanan Akses -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
             <div>
-              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Identitas Subdomain &amp; Deployment</span>
-              <h1 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Subdomain Aktif</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Pilih ejaan subdomain yang sesuai dengan DNS domain utama Anda. Perubahan langsung memperbarui seluruh badge, transkrip, dan file unduhan.</p>
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Konfigurasi Produksi</span>
+              <h1 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Subdomain &amp; Keamanan Akses</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Subdomain aktif ditampilkan pada seluruh header, sertifikat transkrip nilai, dan metadata unduhan materi.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button type="button" onclick="simpanPengaturanDomain('edu.dedibae.my.id')"
-                class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
-                  dom === 'edu.dedibae.my.id' ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                }">
+            <form onsubmit="simpanPengaturanSistem(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <p class="text-sm font-mono font-extrabold text-slate-900">edu.dedibae.my.id</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Opsi 1 (dedibae)</p>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Subdomain Portal Resmi</label>
+                  <input id="adm-custom-domain" type="text" required value="${dom}"
+                    class="w-full px-4 py-2.5 text-xs font-mono font-bold text-indigo-700 bg-indigo-50/50 border border-indigo-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
-                ${dom === 'edu.dedibae.my.id' ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">Aktif</span>' : ''}
-              </button>
-
-              <button type="button" onclick="simpanPengaturanDomain('edu.dedibae.my.id')"
-                class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
-                  dom === 'edu.dedibae.my.id' ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                }">
                 <div>
-                  <p class="text-sm font-mono font-extrabold text-slate-900">edu.dedibae.my.id</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Opsi 2 (dedibae)</p>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Akses Login Mahasiswa</label>
+                  <input id="adm-set-kode-kelas" type="text" required value="${portalData.settings.kodeKelas}"
+                    class="w-full px-4 py-2.5 text-xs font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
-                ${dom === 'edu.dedibae.my.id' ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">Aktif</span>' : ''}
-              </button>
-            </div>
-
-            <form onsubmit="event.preventDefault(); simpanPengaturanDomain(document.getElementById('adm-custom-domain').value);" class="flex flex-col sm:flex-row gap-2.5 pt-1">
-              <input id="adm-custom-domain" type="text" value="${dom}" placeholder="Masukkan subdomain kustom..."
-                class="flex-1 px-4 py-2.5 text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit" class="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                Terapkan Subdomain
-              </button>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN Keamanan Dosen</label>
+                  <input id="adm-set-pin-dosen" type="text" required value="${portalData.settings.pinDosen}"
+                    class="w-full px-4 py-2.5 text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition inline-flex items-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  Simpan Pengaturan Sistem
+                </button>
+              </div>
             </form>
           </div>
 
-          <!-- Status Database & Reset Data -->
+          <!-- Status Sinkronisasi Cloud Firebase -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold ${isCloud ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+                  <span class="w-2 h-2 rounded-full ${isCloud ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                  Status Database: ${storageMode}
+                </div>
+                <h2 class="text-base font-extrabold text-slate-900 mt-2">Sinkronisasi Multi-Perangkat (Firebase Cloud)</h2>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              ${isCloud
+                ? 'Database Cloud Firestore sudah terhubung aktif! Seluruh presensi, tugas, dan nilai ujian mahasiswa otomatis tersinkron secara real-time antara HP mahasiswa dan laptop dosen.'
+                : 'Saat ini portal berjalan menggunakan Penyimpanan Lokal browser. Untuk menghubungkan HP mahasiswa dan laptop dosen secara online di edu.dedibae.my.id, tempelkan 6 baris kunci konfigurasi dari Firebase Console ke konstanta FIREBASE_PRODUCTION_CONFIG di bagian atas file index.html.'}
+            </p>
+          </div>
+
+          <!-- Reset Data -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Status Penyimpanan: ${storageMode}
-              </div>
-              <h2 class="text-base font-extrabold text-slate-900 mt-2">Reset Data Demo ke Kondisi Awal</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Gunakan tombol ini jika Anda ingin mengulang simulasi demo dari awal setelah pengujian.</p>
+              <h2 class="text-base font-extrabold text-slate-900">Reset Seluruh Data ke Pengaturan Awal</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Mengembalikan seluruh pengaturan, materi, soal, dan daftar mahasiswa ke kondisi awal.</p>
             </div>
             <button onclick="resetDataDemo()" class="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition shrink-0">
-              Reset Data Demo
+              Reset Data Awal
             </button>
           </div>
         </div>
@@ -2509,10 +2812,11 @@
     }
 
     // =========================================================================
-    // 12. RENDER SHELL UTAMA (MAHASISWA & DOSEN)
+    // 12. RENDER SHELL UTAMA (TERPISAH KETAT ANTARA MAHASISWA & DOSEN)
     // =========================================================================
     function renderShell() {
-      const isAdmin = state.halaman === 'admin';
+      const isAdminView = state.halaman === 'admin' && session.isAdminAuthenticated;
+      const isLecturerPreview = state.halaman !== 'admin' && session.isAdminAuthenticated;
       const mhs = getMhs();
       const dom = portalData.settings.domain;
 
@@ -2528,15 +2832,16 @@
 
       const navDosen = [
         { id: 'ringkasan', label: 'Ringkasan & Kontrol Sesi', icon: 'sliders-horizontal' },
+        { id: 'mahasiswa', label: 'Kelola Mahasiswa', icon: 'user-plus' },
         { id: 'absensi', label: 'Rekap & Matriks Absensi', icon: 'users' },
         { id: 'materi', label: 'Kelola Materi Kuliah', icon: 'folder-plus' },
         { id: 'ujian', label: 'Bank Soal & UTS/UAS', icon: 'file-question' },
         { id: 'nilai', label: 'Buku Nilai & Ekspor Excel', icon: 'file-spreadsheet' },
-        { id: 'pengaturan', label: 'Subdomain & Database', icon: 'globe' }
+        { id: 'pengaturan', label: 'Pengaturan Sistem & Cloud', icon: 'settings' }
       ];
 
       let konten = '';
-      if (!isAdmin) {
+      if (!isAdminView) {
         if (state.menuMhs === 'dashboard') konten = renderDashboardBento();
         else if (state.menuMhs === 'rps') konten = renderMenuRps();
         else if (state.menuMhs === 'presensi') konten = renderMenuPresensi();
@@ -2546,6 +2851,7 @@
         else if (state.menuMhs === 'ujian') konten = renderMenuUjian();
       } else {
         if (state.menuDosen === 'ringkasan') konten = renderAdminRingkasan();
+        else if (state.menuDosen === 'mahasiswa') konten = renderAdminMahasiswa();
         else if (state.menuDosen === 'absensi') konten = renderAdminAbsensi();
         else if (state.menuDosen === 'materi') konten = renderAdminMateri();
         else if (state.menuDosen === 'ujian') konten = renderAdminUjian();
@@ -2553,14 +2859,14 @@
         else if (state.menuDosen === 'pengaturan') konten = renderAdminPengaturan();
       }
 
-      const activeNav = isAdmin ? navDosen : navMhs;
-      const activeId = isAdmin ? state.menuDosen : state.menuMhs;
+      const activeNav = isAdminView ? navDosen : navMhs;
+      const activeId = isAdminView ? state.menuDosen : state.menuMhs;
 
       const sidebarContent = `
         <div class="p-5 border-b border-slate-200/80 space-y-3.5">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl ${isAdmin ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-600 to-violet-600'} text-white flex items-center justify-center shadow-md shrink-0">
-              <i data-lucide="${isAdmin ? 'shield-check' : 'graduation-cap'}" class="w-5 h-5"></i>
+            <div class="w-10 h-10 rounded-2xl ${isAdminView ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-600 to-violet-600'} text-white flex items-center justify-center shadow-md shrink-0">
+              <i data-lucide="${isAdminView ? 'shield-check' : 'graduation-cap'}" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-sm font-extrabold text-slate-900 truncate">${BRAND.nama}</p>
@@ -2568,17 +2874,12 @@
             </div>
           </div>
 
-          <!-- Switch Cepat Mode Dosen / Pratinjau Mahasiswa -->
-          <div class="p-2 rounded-2xl bg-slate-100 border border-slate-200/80 grid grid-cols-2 gap-1">
-            <button onclick="switchKeModeMahasiswa()" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${
-              !isAdmin ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }">Mahasiswa</button>
-            <button onclick="switchKeModeDosen()" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${
-              isAdmin ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }">Panel Dosen</button>
-          </div>
-
-          ${!isAdmin ? `
+          ${isAdminView ? `
+            <button onclick="masukPratinjauMahasiswa()" class="w-full py-2.5 px-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs font-extrabold transition flex items-center justify-center gap-2">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>Pratinjau Sisi Mahasiswa</span>
+            </button>
+          ` : `
             <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
               <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ruang Kelas Hub</p>
               ${hubKelas.map(k => `
@@ -2588,15 +2889,15 @@
                 </div>
               `).join('')}
             </div>
-          ` : ''}
+          `}
         </div>
 
         <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto">
           ${activeNav.map(item => `
-            <button onclick="${isAdmin ? `gantiMenuDosen('${item.id}')` : `gantiMenuMhs('${item.id}')`}"
+            <button onclick="${isAdminView ? `gantiMenuDosen('${item.id}')` : `gantiMenuMhs('${item.id}')`}"
               class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition ${
                 activeId === item.id
-                  ? (isAdmin ? 'bg-slate-900 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20')
+                  ? (isAdminView ? 'bg-slate-900 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20')
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }">
               <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
@@ -2606,79 +2907,83 @@
         </nav>
 
         <div class="p-4 border-t border-slate-200/80 space-y-2">
-          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/70 flex items-center gap-2 text-[10px] font-bold text-emerald-800">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <span class="truncate">${storageMode}</span>
-          </div>
+          ${isAdminView ? `
+            <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/70 flex items-center gap-2 text-[10px] font-bold text-emerald-800">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="truncate">${storageMode}</span>
+            </div>
+          ` : ''}
           <button onclick="logout()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            Halaman Login
+            Keluar Portal
           </button>
         </div>
       `;
 
       return `
-        <div class="flex-1 flex min-h-screen">
-          <!-- Sidebar Desktop -->
-          <aside class="hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200/80 sticky top-0 h-screen shrink-0">
-            ${sidebarContent}
-          </aside>
-
-          <!-- Drawer Mobile -->
-          ${state.sidebarMobile ? `
-            <div class="fixed inset-0 z-50 lg:hidden flex">
-              <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="state.sidebarMobile=false; render();"></div>
-              <aside class="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10">
-                ${sidebarContent}
-              </aside>
+        <div class="flex-1 flex flex-col min-h-screen">
+          ${isLecturerPreview ? `
+            <div class="bg-amber-400 text-slate-950 px-4 py-2 text-xs font-extrabold flex flex-wrap items-center justify-center gap-3 shadow-sm z-40">
+              <span>Mode Pratinjau Dosen — Menampilkan Sisi Mahasiswa (${mhs.nama})</span>
+              <button onclick="kembaliKePanelDosen()" class="px-3 py-1 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-bold transition">
+                ← Kembali ke Panel Dosen
+              </button>
             </div>
           ` : ''}
 
-          <!-- Area Utama -->
-          <div class="flex-1 flex flex-col min-w-0">
-            <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <button onclick="state.sidebarMobile=true; render();" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
-                  <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <div class="min-w-0">
-                  ${isAdmin ? `
-                    <p class="text-xs font-extrabold text-slate-900 truncate">Panel Khusus Dosen <span class="text-indigo-600">• ${infoMK.kode}</span></p>
-                    <p class="text-[11px] text-slate-500 truncate">${BRAND.dosen}</p>
-                  ` : `
-                    <p class="text-xs font-extrabold text-slate-900 truncate">${mhs.nama} <span class="text-indigo-600 font-mono">(${mhs.nim})</span></p>
-                    <p class="text-[11px] text-slate-500 truncate">${infoMK.kode} — ${infoMK.nama}</p>
-                  `}
-                </div>
-              </div>
+          <div class="flex-1 flex">
+            <!-- Sidebar Desktop -->
+            <aside class="hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200/80 sticky top-0 h-screen shrink-0">
+              ${sidebarContent}
+            </aside>
 
-              <div class="flex items-center gap-2 shrink-0">
-                ${!isAdmin ? `
-                  <select onchange="switchAkunMhs(this.value)" title="Ganti Akun Mahasiswa Demo"
-                    class="text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
-                    ${Object.values(portalData.students).map(s => `
-                      <option value="${s.nim}" ${state.nimAktif === s.nim ? 'selected' : ''}>${s.nama.split(' ')[0]} (${s.nim})</option>
-                    `).join('')}
-                  </select>
-                ` : `
-                  <button onclick="switchKeModeMahasiswa()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition">
-                    Pratinjau Sisi Mahasiswa
+            <!-- Drawer Mobile -->
+            ${state.sidebarMobile ? `
+              <div class="fixed inset-0 z-50 lg:hidden flex">
+                <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="state.sidebarMobile=false; render();"></div>
+                <aside class="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10">
+                  ${sidebarContent}
+                </aside>
+              </div>
+            ` : ''}
+
+            <!-- Area Utama -->
+            <div class="flex-1 flex flex-col min-w-0">
+              <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <button onclick="state.sidebarMobile=true; render();" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
                   </button>
-                `}
-                <button onclick="logout()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                  Keluar
-                </button>
-              </div>
-            </header>
+                  <div class="min-w-0">
+                    ${isAdminView ? `
+                      <p class="text-xs font-extrabold text-slate-900 truncate">Panel Administrasi Dosen <span class="text-indigo-600">• ${infoMK.kode}</span></p>
+                      <p class="text-[11px] text-slate-500 truncate">${BRAND.dosen}</p>
+                    ` : `
+                      <p class="text-xs font-extrabold text-slate-900 truncate">${mhs.nama} <span class="text-indigo-600 font-mono">(${mhs.nim})</span></p>
+                      <p class="text-[11px] text-slate-500 truncate">${infoMK.kode} — ${infoMK.nama}</p>
+                    `}
+                  </div>
+                </div>
 
-            <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
-              ${konten}
-            </main>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-mono font-bold">
+                    <i data-lucide="globe" class="w-3.5 h-3.5"></i> ${dom}
+                  </span>
+                  <button onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    Keluar
+                  </button>
+                </div>
+              </header>
 
-            <footer class="border-t border-slate-200/80 bg-white px-4 sm:px-8 py-4 text-center text-[11px] text-slate-500">
-              © 2026 ${BRAND.nama} • <span class="font-mono font-semibold text-indigo-600">${dom}</span> — Portal Perkuliahan ${BRAND.dosen}
-            </footer>
+              <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
+                ${konten}
+              </main>
+
+              <footer class="border-t border-slate-200/80 bg-white px-4 sm:px-8 py-4 text-center text-[11px] text-slate-500">
+                © 2026 ${BRAND.nama} • <span class="font-mono font-semibold text-indigo-600">${dom}</span> — Portal Perkuliahan ${BRAND.dosen}
+              </footer>
+            </div>
           </div>
         </div>
       `;
@@ -2691,13 +2996,11 @@
       render,
       tutupModal,
       salinPrompt,
-      quickFillMhs,
       prosesLoginMahasiswa,
       prosesLoginDosen,
-      switchKeModeDosen,
-      switchKeModeMahasiswa,
+      masukPratinjauMahasiswa,
+      kembaliKePanelDosen,
       logout,
-      switchAkunMhs,
       gantiMenuMhs,
       gantiMenuDosen,
       submitPresensiMahasiswa,
@@ -2712,6 +3015,10 @@
       finalisasiUjian,
       renderModalUjian,
       simpanKontrolSesi,
+      tambahMahasiswaSatu,
+      imporMahasiswaMassal,
+      hapusMahasiswaSatu,
+      hapusSemuaMahasiswa,
       cycleStatusAbsensi,
       tambahMateriDosen,
       hapusMateriDosen,
@@ -2720,15 +3027,24 @@
       hapusSoalUjianDosen,
       updateNilaiManual,
       eksporNilaiExcelCSV,
-      simpanPengaturanDomain,
+      simpanPengaturanSistem,
       resetDataDemo
     });
 
     function render() {
       const root = document.getElementById('app');
       if (!root) return;
-      if (state.halaman === 'login') root.innerHTML = renderLogin();
-      else root.innerHTML = renderShell();
+      if (state.halaman === 'login') {
+        root.innerHTML = renderLogin();
+      } else if (state.halaman === 'admin' && !session.isAdminAuthenticated) {
+        state.halaman = 'login';
+        root.innerHTML = renderLogin();
+      } else if (state.halaman === 'dashboard' && !session.isStudentAuthenticated && !session.isAdminAuthenticated) {
+        state.halaman = 'login';
+        root.innerHTML = renderLogin();
+      } else {
+        root.innerHTML = renderShell();
+      }
       if (window.lucide) lucide.createIcons();
     }
 
