@@ -171,20 +171,15 @@
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // [SLOT KONFIGURASI FIREBASE PRODUKSI — TEMPEL KUNCI DARI FIREBASE CONSOLE]
-    // Cara mengisi (Gratis):
-    // 1. Buka https://console.firebase.google.com -> Buat Project baru (misal: dedi-eduhub)
-    // 2. Aktifkan Authentication -> Sign-in method -> Anonymous (Enable)
-    // 3. Aktifkan Firestore Database -> Create database -> Start in test mode
-    // 4. Buka Project Settings (ikon roda gigi) -> Your apps -> Web (</>) -> Salin firebaseConfig ke bawah ini:
+    // KONFIGURASI FIREBASE PRODUKSI — PROYEK: dedi-eduhub
     // =========================================================================
     const FIREBASE_PRODUCTION_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyBwsCx0ZmwkhixqAl1KWaRRBh4QOZeXwH4",
+      authDomain: "dedi-eduhub.firebaseapp.com",
+      projectId: "dedi-eduhub",
+      storageBucket: "dedi-eduhub.firebasestorage.app",
+      messagingSenderId: "91186074604",
+      appId: "1:91186074604:web:75d839580104fffb8366c9"
     };
 
     // =========================================================================
@@ -1308,7 +1303,6 @@
       let updateCount = 0;
 
       lines.forEach(line => {
-        // Mendukung pemisah Tab (copy langsung dari Excel), Titik Koma (;), atau Koma (,)
         const parts = line.includes('\t')
           ? line.split('\t')
           : line.includes(';')
@@ -1320,7 +1314,6 @@
         const kelas = (parts[2] || 'Kelas A').trim();
         const prodi = (parts[3] || 'Pendidikan Bahasa Inggris').trim();
 
-        // Lewati baris header jika ikut ter-copy (misal: "NIM" / "No")
         if (!nim || !nama || nim.toLowerCase() === 'nim' || nim.toLowerCase() === 'no') return;
 
         if (portalData.students[nim]) {
@@ -2787,13 +2780,13 @@
                   <span class="w-2 h-2 rounded-full ${isCloud ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
                   Status Database: ${storageMode}
                 </div>
-                <h2 class="text-base font-extrabold text-slate-900 mt-2">Sinkronisasi Multi-Perangkat (Firebase Cloud)</h2>
+                <h2 class="text-base font-extrabold text-slate-900 mt-2">Sinkronisasi Multi-Perangkat (Firebase Cloud — dedi-eduhub)</h2>
               </div>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
               ${isCloud
-                ? 'Database Cloud Firestore sudah terhubung aktif! Seluruh presensi, tugas, dan nilai ujian mahasiswa otomatis tersinkron secara real-time antara HP mahasiswa dan laptop dosen.'
-                : 'Saat ini portal berjalan menggunakan Penyimpanan Lokal browser. Untuk menghubungkan HP mahasiswa dan laptop dosen secara online di edu.dedibae.my.id, tempelkan 6 baris kunci konfigurasi dari Firebase Console ke konstanta FIREBASE_PRODUCTION_CONFIG di bagian atas file index.html.'}
+                ? 'Database Cloud Firestore (dedi-eduhub) sudah terhubung aktif! Seluruh presensi, tugas, dan nilai ujian mahasiswa otomatis tersinkron secara real-time antara HP mahasiswa dan laptop dosen.'
+                : 'Konfigurasi proyek dedi-eduhub sudah terpasang. Jika status masih Penyimpanan Lokal, pastikan Authentication (Anonymous) dan Firestore Database sudah diaktifkan di Firebase Console Anda.'}
             </p>
           </div>
 
