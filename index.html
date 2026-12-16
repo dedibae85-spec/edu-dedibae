@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dedi EduHub — Portal Perkuliahan &amp; Panel Dosen</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.24s ease-out forwards;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- ROOT CONTAINER APLIKASI                                               -->
+  <!-- ===================================================================== -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: PRATINJAU RINGKASAN MATERI                                   -->
+  <!-- ===================================================================== -->
+  <div id="modal-materi" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden animate-fade-up">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+            <span id="modal-materi-badge" class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">Slide Kuliah</span>
+            <span id="modal-materi-domain" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 font-mono">edu.dedibabe.my.id</span>
+          </div>
+          <h3 id="modal-materi-judul" class="text-base font-extrabold text-slate-900 leading-snug">Judul Materi</h3>
+          <p id="modal-materi-author" class="text-[11px] text-slate-500 mt-1 break-words"></p>
+        </div>
+        <button onclick="tutupModal('modal-materi')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p id="modal-materi-desc" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+        <div id="modal-materi-poin-box" class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+          <p class="text-xs font-bold text-slate-800 mb-2">Poin Pembelajaran &amp; Praktik AI:</p>
+          <ul id="modal-materi-poin" class="list-disc list-inside text-xs text-slate-600 space-y-1.5"></ul>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="tutupModal('modal-materi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Tutup</button>
+          <button id="modal-materi-btn-unduh" class="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Unduh Materi (.txt)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PENGUMPULAN TUGAS & DEKLARASI AI                             -->
+  <!-- ===================================================================== -->
+  <div id="modal-tugas" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden animate-fade-up">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70 mb-1">Pengumpulan Tugas</span>
+          <h3 id="modal-tugas-judul" class="text-base font-extrabold text-slate-900 leading-snug">Judul Tugas</h3>
+          <p id="modal-tugas-deadline" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="tutupModal('modal-tugas')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="prosesKumpulTugas(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Unggah Berkas Tugas (PDF / DOCX / MP4)</label>
+          <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer bg-slate-50 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
+            <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-500 mb-1"></i>
+            <span id="label-file-tugas" class="text-xs font-semibold text-slate-600 px-3 text-center">Klik untuk memilih berkas dari perangkat</span>
+            <input id="input-file-tugas" type="file" class="hidden" onchange="updateLabelFile(this)" />
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Atau Tautan Dokumen (Google Docs / Drive)</label>
+          <input id="input-link-tugas" type="url" placeholder="https://docs.google.com/document/d/..."
+            class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Deklarasi &amp; Refleksi Penggunaan AI (AI Transparency Note) <span class="text-rose-500">*</span></label>
+          <textarea id="input-refleksi-tugas" rows="3" required placeholder="Jelaskan alat AI yang digunakan (misal: cek grammar/brainstorming) serta bagaimana Anda memvalidasi dan menyunting hasilnya secara mandiri..."
+            class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="tutupModal('modal-tugas')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-md shadow-indigo-600/20 transition">Kirim Tugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: MODE UJIAN CBT FOKUS (UTS / UAS)                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-ujian" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-6">
+    <div id="modal-ujian-konten" class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fade-up">
+      <!-- Konten ujian di-render dinamis -->
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: KONFIRMASI KUSTOM (PENGGANTI CONFIRM BAWAAN BROWSER)         -->
+  <!-- ===================================================================== -->
+  <div id="modal-konfirmasi" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden animate-fade-up">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 id="modal-konf-judul" class="text-base font-extrabold text-slate-900">Konfirmasi Tindakan</h3>
+            <p id="modal-konf-pesan" class="text-xs text-slate-600 mt-1 leading-relaxed">Apakah Anda yakin?</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="tutupModal('modal-konfirmasi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Batal</button>
+          <button id="modal-konf-ya" class="px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-2xl shadow-md shadow-rose-600/20 transition">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER                                          -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT DATA, PERSISTENSI FIRESTORE & LOGIKA APLIKASI                  -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. KONFIGURASI STATIS DOSEN, RPS & PROMPT LAB
+    // =========================================================================
+    const BRAND = {
+      nama: 'Dedi EduHub',
+      dosen: 'Dedi, S.Pd., M.Pd., Ph.D., CertTEFL., CertCELT., CH., CH.t',
+      kredensial: ['Ph.D.', 'CertTEFL', 'CertCELT', 'CH.', 'CH.t'],
+      keahlian: 'Applied Linguistics, TEFL/CELT & Educational AI',
+      konsultasi: 'Kamis & Jumat, 13:00 – 15:00 WIB (Ruang Dosen / Zoom)',
+      pinDosen: 'dedi2026'
+    };
+
+    const infoMK = {
+      kode: 'ENG-AI 301',
+      nama: 'AI-Assisted English Language Learning',
+      namaId: 'Pembelajaran Bahasa Inggris Berbasis AI',
+      semester: 'Semester Ganjil 2026/2027',
+      sks: 3,
+      kelas: 'Kelas A',
+      jadwalRutin: 'Rabu, 08:00 – 10:30 WIB',
+      lokasi: 'Lab Bahasa & AI Lt. 3'
+    };
+
+    const hubKelas = [
+      { kode: 'ENG-AI 301', nama: 'AI-Assisted English Learning', status: 'Aktif' },
+      { kode: 'ENG-102', nama: 'Academic Writing & Citation Ethics', status: 'Segera Hadir' },
+      { kode: 'ELT-205', nama: 'Digital Pedagogy & TEFL Innovation', status: 'Segera Hadir' }
+    ];
+
+    const rpsList = [
+      { p: 1, tgl: '16 Sep 2026', topik: 'Intro English & Generative AI Ethics', capaian: 'Memahami peran AI sebagai pendamping belajar bahasa dan prinsip integritas akademik.' },
+      { p: 2, tgl: '23 Sep 2026', topik: 'Prompt Engineering for Language Learners', capaian: 'Menyusun prompt terstruktur (Role, CEFR Level, Task, Constraint) secara efektif.' },
+      { p: 3, tgl: '30 Sep 2026', topik: 'Vocabulary & Collocation Building with AI', capaian: 'Memperluas kosakata akademik dan kolokasi alami melalui dialog kontekstual.' },
+      { p: 4, tgl: '07 Okt 2026', topik: 'AI Grammar Diagnostics & Self-Correction', capaian: 'Menggunakan umpan balik AI untuk mendiagnosis pola kesalahan tata bahasa pribadi.' },
+      { p: 5, tgl: '14 Okt 2026', topik: 'Reading Comprehension & Critical Summarization', capaian: 'Memverifikasi ringkasan artikel ilmiah AI terhadap sumber bacaan asli.' },
+      { p: 6, tgl: '21 Okt 2026', topik: 'Listening & AI Transcript Analysis', capaian: 'Menganalisis transkrip audio akademik untuk melatih pemahaman menyimak.' },
+      { p: 7, tgl: '28 Okt 2026', topik: 'Speaking Fluency with AI Voice Tutors', capaian: 'Melatih kelancaran berbicara dan pelafalan melalui simulasi wawancara interaktif.' },
+      { p: 8, tgl: '04 Nov 2026', topik: 'Ujian Tengah Semester (UTS / Mid-Term Exam)', capaian: 'Evaluasi penguasaan dasar AI & English Fundamentals (Pertemuan 1–7).', isExam: 'uts' },
+      { p: 9, tgl: '16 Des 2026', topik: 'AI-Assisted Academic Writing & Paraphrasing Ethics', capaian: 'Menerapkan parafrase akademik yang sah, menghindari patchwriting, dan menyusun AI Disclosure.' },
+      { p: 10, tgl: '23 Des 2026', topik: 'Coherence, Cohesion & Paragraph Flow Review', capaian: 'Meningkatkan kohesi paragraf esai menggunakan rubrik evaluasi terstruktur.' },
+      { p: 11, tgl: '30 Des 2026', topik: 'Pronunciation, Stress & Intonation Coaching', capaian: 'Memperbaiki word stress dan intonasi melalui umpan balik fonetik.' },
+      { p: 12, tgl: '06 Jan 2027', topik: 'Business English & Professional Email Drafting', capaian: 'Menyusun korespondensi profesional berbahasa Inggris dengan register formal.' },
+      { p: 13, tgl: '13 Jan 2027', topik: 'TOEFL / IELTS Simulation & Rubrics with AI', capaian: 'Berlatih strategi pengerjaan tes standar internasional berbasis rubrik resmi.' },
+      { p: 14, tgl: '20 Jan 2027', topik: 'Critical Evaluation of AI Hallucinations', capaian: 'Mendeteksi bias, halusinasi fakta, dan sitasi palsu pada keluaran AI.' },
+      { p: 15, tgl: '27 Jan 2027', topik: 'Final Project Showcase & Peer Reflection', capaian: 'Mempresentasikan portofolio pembelajaran Bahasa Inggris berbantuan AI.' },
+      { p: 16, tgl: '03 Feb 2027', topik: 'Ujian Akhir Semester (UAS / Final Exam)', capaian: 'Evaluasi komprehensif Advanced AI Prompting, Academic Integrity & ELT.', isExam: 'uas' }
+    ];
+
+    const promptTemplates = {
+      grammar: {
+        label: 'Grammar & Feedback',
+        judul: 'Diagnostic Grammar Tutor (Without Rewriting)',
+        prompt: 'Act as a certified TEFL writing tutor. Review my English paragraph below for grammar and clarity. Do NOT rewrite the entire text. Instead, highlight the top 3 recurring errors, explain the grammar rules clearly, and give hints so I can revise it myself: [Paste your paragraph here]'
+      },
+      paraphrasing: {
+        label: 'Academic Paraphrasing',
+        judul: 'Ethical Paraphrasing & Patchwriting Checker',
+        prompt: 'I am practicing ethical academic paraphrasing. Below is an original English sentence and my own paraphrase attempt. Evaluate whether my version preserves the original meaning while changing both vocabulary and sentence structure enough to avoid patchwriting: [Original] / [My Attempt]'
+      },
+      speaking: {
+        label: 'IELTS/Speaking Roleplay',
+        judul: 'Interactive IELTS Speaking Examiner',
+        prompt: 'Act as an IELTS speaking examiner. Conduct a 5-turn interview with me on "AI in Higher Education". Ask one question at a time. After each of my responses, give brief feedback on fluency, coherence, and suggest 2 more natural academic expressions.'
+      },
+      vocab: {
+        label: 'Vocabulary Builder',
+        judul: 'CEFR B2/C1 Academic Collocation Builder',
+        prompt: 'I am an upper-intermediate (B2) English learner. Give me 5 high-frequency academic collocations related to "digital literacy", explain their exact nuances, and provide one university-level example sentence for each.'
+      }
+    };
+
+    // =========================================================================
+    // 2. DATA BAWAAN (DEFAULT PERSISTENT DATA)
+    // =========================================================================
+    function createDefaultPortalData() {
+      return {
+        settings: {
+          domain: 'edu.dedibabe.my.id',
+          pertemuanAktif: 9,
+          kodePresensi: 'ENGAI09',
+          pengumuman: 'Selamat datang di Pertemuan 9! Silakan catat presensi dengan kode ENGAI09, unduh rubrik parafrase akademik, dan kumpulkan Tugas 4 disertai AI Transparency Note.'
+        },
+        materi: [
+          {
+            id: 'mat-1', p: 1, kategori: 'Slide Kuliah', judul: 'P1 — Intro English & Generative AI Ethics.pdf', ukuran: '1.8 MB',
+            desc: 'Pengantar integrasi kecerdasan buatan generatif dalam pembelajaran Bahasa Inggris serta prinsip integritas akademik.',
+            poin: ['Peran AI sebagai tutor pendamping belajar bahasa', 'Batas etis penggunaan AI vs plagiarisme', 'Standar penulisan AI Transparency Note']
+          },
+          {
+            id: 'mat-2', p: 2, kategori: 'Panduan Prompt', judul: 'P2 — Prompt Engineering for Language Learners.pdf', ukuran: '2.4 MB',
+            desc: 'Panduan menyusun prompt terstruktur (Role, CEFR Level, Task, Constraint) agar umpan balik AI tepat sasaran.',
+            poin: ['Formula prompt efektif untuk mahasiswa EFL', 'Menentukan level CEFR (B1/B2/C1) dalam prompt', 'Mengontrol format umpan balik agar tetap edukatif']
+          },
+          {
+            id: 'mat-3', p: 3, kategori: 'Lembar Kerja', judul: 'P3 — Vocabulary & Collocation Worksheet.docx', ukuran: '1.2 MB',
+            desc: 'Lembar kerja mandiri untuk memperluas kosakata akademik dan kolokasi alami berbahasa Inggris bersama AI.',
+            poin: ['Membedakan kosakata umum vs akademik', 'Latihan kolokasi kata kerja + kata benda', 'Refleksi konteks kalimat']
+          },
+          {
+            id: 'mat-4', p: 4, kategori: 'Slide Kuliah', judul: 'P4 — AI Grammar Diagnostics & Error Log.pdf', ukuran: '2.0 MB',
+            desc: 'Strategi memanfaatkan AI untuk mendiagnosis pola kesalahan tata bahasa (tenses, articles, subject-verb agreement).',
+            poin: ['Menyusun Error Log pribadi', 'Teknik self-correction berbasis petunjuk AI', 'Studi kasus kesalahan umum penulisan akademik']
+          },
+          {
+            id: 'mat-5', p: 5, kategori: 'Panduan Prompt', judul: 'P5 — Critical Reading & Summarization Prompts.pdf', ukuran: '1.7 MB',
+            desc: 'Kumpulan prompt untuk melatih skimming, scanning, dan verifikasi ringkasan artikel jurnal berbahasa Inggris.',
+            poin: ['Membandingkan ringkasan AI dengan abstrak asli', 'Menyusun pertanyaan kritis dari teks ilmiah', 'Mendeteksi informasi yang terlewat']
+          },
+          {
+            id: 'mat-6', p: 7, kategori: 'Lembar Kerja', judul: 'P7 — Speaking Fluency & IELTS Roleplay Guide.pdf', ukuran: '2.8 MB',
+            desc: 'Skenario latihan berbicara interaktif dengan AI Voice Tutor untuk meningkatkan kelancaran dan pelafalan.',
+            poin: ['5 skenario wawancara akademik & profesional', 'Rubrik evaluasi fluency & pronunciation', 'Tips melatih intonasi alami']
+          },
+          {
+            id: 'mat-7', p: 9, kategori: 'Rubrik & Etika', judul: 'P9 — Academic Writing & Paraphrasing Ethics.pdf', ukuran: '2.5 MB',
+            desc: 'Materi inti Pertemuan 9: teknik parafrase akademik yang sah, menghindari patchwriting, dan rubrik audit saran AI.',
+            poin: ['4 teknik parafrase akademik yang etis', 'Mengapa sekadar mengganti sinonim tetap plagiarisme', 'Format baku AI Disclosure Statement']
+          }
+        ],
+        ujian: {
+          uts: {
+            id: 'uts',
+            jenis: 'Ujian Tengah Semester (UTS / Mid-Term)',
+            singkat: 'UTS',
+            topik: 'AI & English Fundamentals (Prompting, Grammar, Reading & Ethics)',
+            durasiMenit: 15,
+            terbuka: true,
+            soal: [
+              {
+                no: 1,
+                pertanyaan: 'Which practice best reflects ethical AI use in an English academic writing class?',
+                opsi: [
+                  'Submitting an AI-generated essay without reading or editing it',
+                  'Using AI to diagnose grammar patterns and revising the draft independently',
+                  'Asking AI to invent fake citations for a research paper',
+                  'Copying AI translations directly without checking context'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 2,
+                pertanyaan: 'Why should an English learner include their CEFR level (e.g., B1 or B2) when writing a learning prompt?',
+                opsi: [
+                  'To ensure the AI tailors vocabulary and sentence complexity to the learner’s level',
+                  'To force the AI to answer in Indonesian only',
+                  'To disable punctuation checking',
+                  'To shorten the prompt character limit'
+                ],
+                kunciIndex: 0
+              },
+              {
+                no: 3,
+                pertanyaan: 'Identify the grammatically accurate academic sentence:',
+                opsi: [
+                  'Each of the students have submitted their prompt reflection log.',
+                  'Each of the students has submitted their prompt reflection log.',
+                  'Each of the student have submit their prompt reflection log.',
+                  'Each of the students are submitting their prompt reflection log yesterday.'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 4,
+                pertanyaan: 'When using AI to summarize an English journal article, what is the most critical verification step?',
+                opsi: [
+                  'Checking the font family of the PDF',
+                  'Comparing the AI summary against the original abstract and findings to catch hallucinations',
+                  'Counting the number of words in the title',
+                  'Assuming the AI summary is always 100% accurate'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 5,
+                pertanyaan: 'In vocabulary learning with AI, what is a "collocation"?',
+                opsi: [
+                  'A random list of unrelated English words',
+                  'Words that naturally and frequently occur together (e.g., "conduct research", "make a decision")',
+                  'A punctuation rule for quotation marks',
+                  'A type of machine translation error'
+                ],
+                kunciIndex: 1
+              }
+            ]
+          },
+          uas: {
+            id: 'uas',
+            jenis: 'Ujian Akhir Semester (UAS / Final Exam)',
+            singkat: 'UAS',
+            topik: 'Advanced AI Prompting, Academic Integrity & ELT',
+            durasiMenit: 20,
+            terbuka: true,
+            soal: [
+              {
+                no: 1,
+                pertanyaan: 'Why is simple "synonym swapping" considered inadequate for ethical academic paraphrasing?',
+                opsi: [
+                  'It makes the paragraph too long',
+                  'It retains the original sentence structure, which still constitutes patchwriting/plagiarism',
+                  'It always improves academic coherence',
+                  'It eliminates the need for in-text citations'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 2,
+                pertanyaan: 'What is "AI Hallucination" in the context of academic English writing?',
+                opsi: [
+                  'A feature that improves pronunciation automatically',
+                  'When an AI generates plausible-sounding but factually false information or non-existent references',
+                  'A grammar rule for conditional sentences',
+                  'A method for recording voice notes'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 3,
+                pertanyaan: 'Which strategy is MOST effective when practicing IELTS/TOEFL speaking with an AI voice tutor?',
+                opsi: [
+                  'Memorizing AI-written scripts word-for-word',
+                  'Responding spontaneously first, then reviewing AI feedback on fluency, pronunciation, and lexical resource',
+                  'Reading the AI’s transcript silently without speaking',
+                  'Avoiding follow-up questions'
+                ],
+                kunciIndex: 1
+              },
+              {
+                no: 4,
+                pertanyaan: 'In ELT (English Language Teaching), how should teachers design assessments in the era of Generative AI?',
+                opsi: [
+                  'Focus on process-oriented tasks, oral defenses, and transparent AI reflection logs',
+                  'Ban all forms of digital literacy permanently',
+                  'Grade only based on essay word count',
+                  'Ignore citation verification'
+                ],
+                kunciIndex: 0
+              },
+              {
+                no: 5,
+                pertanyaan: 'What should be included in an "AI Transparency Note" at the end of a student assignment?',
+                opsi: [
+                  'The student’s home address and phone number',
+                  'A clear note explaining which AI tool was used, for what purpose, and how the student validated the output',
+                  'A copy of the entire internet search history',
+                  'Nothing, because AI use should always be hidden'
+                ],
+                kunciIndex: 1
+              }
+            ]
+          }
+        },
+        students: {
+          '2024081001': {
+            nim: '2024081001',
+            nama: 'Alya Putri Ramadhani',
+            kelas: 'Kelas A',
+            prodi: 'Pendidikan Bahasa Inggris',
+            absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Hadir', 4: 'Hadir', 5: 'Hadir', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
+            tugas: [
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 92, file: 'Alya_Prompt_Journal.pdf', waktu: '01 Okt 2026, 19:30', refleksi: 'Merancang 5 prompt level B2 untuk latihan kolokasi dan memverifikasi hasilnya di kamus Oxford.', catatanDosen: 'Struktur prompt sangat jelas dan refleksi kritisnya kuat.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 88, file: 'Alya_Essay_AI_Review.docx', waktu: '15 Okt 2026, 20:10', refleksi: 'AI hanya digunakan untuk menandai pola kesalahan tenses; seluruh revisi ditulis mandiri.', catatanDosen: 'Peningkatan kohesi antar paragraf sangat baik.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 90, file: 'Alya_Speaking_Analysis.mp4', waktu: '05 Nov 2026, 18:45', refleksi: 'Berlatih wawancara IELTS 5 giliran dengan AI Voice, lalu memperbaiki 4 kata yang pelafalannya kurang tepat.', catatanDosen: 'Intonasi dan kelancaran sangat baik.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Menunggu Penilaian', skor: 88, file: 'Alya_Paraphrasing_Case.pdf', waktu: '15 Des 2026, 21:00', refleksi: 'Membandingkan parafrase mandiri dengan saran AI untuk memastikan tidak terjadi patchwriting.', catatanDosen: 'Berkas diterima, menunggu verifikasi akhir dosen.' }
+            ],
+            ujian: {
+              uts: { status: 'Selesai', skor: 88 },
+              uas: { status: 'Belum Dikerjakan', skor: null }
+            }
+          },
+          '2024081002': {
+            nim: '2024081002',
+            nama: 'Dimas Pratama Wijaya',
+            kelas: 'Kelas A',
+            prodi: 'Pendidikan Bahasa Inggris',
+            absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Izin', 4: 'Hadir', 5: 'Hadir', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
+            tugas: [
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 82, file: 'Dimas_Prompt_Journal.pdf', waktu: '02 Okt 2026, 22:15', refleksi: 'Menggunakan AI untuk latihan kosakata akademik dan mengecek idiom dalam konteks.', catatanDosen: 'Cukup baik, lengkapi perbandingan sebelum dan sesudah revisi prompt.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 80, file: 'Dimas_Essay_Review.docx', waktu: '16 Okt 2026, 21:40', refleksi: 'Meminta AI memeriksa subject-verb agreement pada draf esai 300 kata.', catatanDosen: 'Perhatikan transitional words agar alur argumen lebih mengalir.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 84, file: 'Dimas_Speaking_Log.pdf', waktu: '06 Nov 2026, 17:10', refleksi: 'Mencatat umpan balik kelancaran berbicara dari sesi simulasi AI Voice.', catatanDosen: 'Progres kelancaran meningkat.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
+            ],
+            ujian: {
+              uts: { status: 'Belum Dikerjakan', skor: null },
+              uas: { status: 'Belum Dikerjakan', skor: null }
+            }
+          },
+          '2024081003': {
+            nim: '2024081003',
+            nama: 'Nadia Kusumawardani',
+            kelas: 'Kelas A',
+            prodi: 'Pendidikan Bahasa Inggris',
+            absensi: { 1: 'Hadir', 2: 'Hadir', 3: 'Hadir', 4: 'Hadir', 5: 'Hadir', 6: 'Izin', 7: 'Hadir', 8: 'Hadir' },
+            tugas: [
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 94, file: 'Nadia_Prompt_Journal.pdf', waktu: '01 Okt 2026, 15:20', refleksi: 'Menyusun rubrik evaluasi prompt C1 untuk penulisan abstrak penelitian.', catatanDosen: 'Luar biasa, sangat sistematis.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 90, file: 'Nadia_Essay_Feedback.docx', waktu: '14 Okt 2026, 18:00', refleksi: 'Mengaudit saran kosakata AI agar tetap sesuai register akademik.', catatanDosen: 'Argumen tajam dan kohesif.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 91, file: 'Nadia_Speaking.mp4', waktu: '05 Nov 2026, 16:30', refleksi: 'Simulasi presentasi konferensi berbahasa Inggris dengan umpan balik intonasi AI.', catatanDosen: 'Pelafalan dan intonasi sangat natural.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Dinilai', skor: 92, file: 'Nadia_Paraphrasing.pdf', waktu: '14 Des 2026, 20:10', refleksi: 'Analisis perbandingan 3 kutipan jurnal dengan deklarasi transparansi lengkap.', catatanDosen: 'Contoh referensi terbaik di kelas.' }
+            ],
+            ujian: {
+              uts: { status: 'Selesai', skor: 91 },
+              uas: { status: 'Belum Dikerjakan', skor: null }
+            }
+          },
+          '2024081004': {
+            nim: '2024081004',
+            nama: 'Reza Mahendra',
+            kelas: 'Kelas A',
+            prodi: 'Pendidikan Bahasa Inggris',
+            absensi: { 1: 'Hadir', 2: 'Alpha', 3: 'Hadir', 4: 'Hadir', 5: 'Izin', 6: 'Hadir', 7: 'Hadir', 8: 'Hadir' },
+            tugas: [
+              { id: 't1', judul: 'Tugas 1: Prompt Engineering Journal', deadline: '02 Okt 2026, 23:59', status: 'Dinilai', skor: 78, file: 'Reza_Prompt.pdf', waktu: '02 Okt 2026, 23:40', refleksi: 'Berlatih menyusun prompt dasar untuk memperbaiki grammar kalimat majemuk.', catatanDosen: 'Perhatikan ketepatan waktu dan detail refleksi.' },
+              { id: 't2', judul: 'Tugas 2: Essay Review with AI Feedback', deadline: '16 Okt 2026, 23:59', status: 'Dinilai', skor: 80, file: 'Reza_Essay.docx', waktu: '16 Okt 2026, 22:50', refleksi: 'Menggunakan AI untuk mengecek penggunaan preposisi dan artikel.', catatanDosen: 'Sudah ada perbaikan pada struktur paragraf.' },
+              { id: 't3', judul: 'Tugas 3: Speaking Roleplay Analysis', deadline: '06 Nov 2026, 23:59', status: 'Dinilai', skor: 79, file: 'Reza_Speaking.pdf', waktu: '06 Nov 2026, 21:00', refleksi: 'Latihan tanya jawab topik pendidikan digital.', catatanDosen: 'Tingkatkan kelancaran dan variasi kosakata.' },
+              { id: 't4', judul: 'Tugas 4: Academic Paraphrasing Ethics Case', deadline: '23 Des 2026, 23:59', status: 'Belum Dikumpulkan', skor: null, file: '', waktu: '', refleksi: '', catatanDosen: '' }
+            ],
+            ujian: {
+              uts: { status: 'Selesai', skor: 78 },
+              uas: { status: 'Belum Dikerjakan', skor: null }
+            }
+          }
+        }
+      };
+    }
+
+    // =========================================================================
+    // 3. STATE APLIKASI & PERSISTENSI (FIRESTORE + LOCALSTORAGE FALLBACK)
+    // =========================================================================
+    const LOCAL_KEY = 'dedi_eduhub_engai301_v2';
+    let portalData = loadLocalData() || createDefaultPortalData();
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let docRef = null;
+    let storageMode = 'Menyinkronkan...'; // 'Cloud Firestore' | 'Penyimpanan Lokal'
+
+    const state = {
+      halaman: 'login',           // 'login' | 'dashboard' | 'admin'
+      loginTab: 'mahasiswa',      // 'mahasiswa' | 'dosen'
+      menuMhs: 'dashboard',       // 'dashboard' | 'rps' | 'presensi' | 'materi' | 'tugas' | 'nilai' | 'ujian'
+      menuDosen: 'ringkasan',     // 'ringkasan' | 'absensi' | 'materi' | 'ujian' | 'nilai' | 'pengaturan'
+      nimAktif: '2024081001',
+      sidebarMobile: false,
+      promptTab: 'grammar',
+      filterRps: 'Semua',
+      cariMateri: '',
+      katMateri: 'Semua',
+      tugasDipilihId: null,
+      // Admin Ujian Tab
+      adminUjianTab: 'uts',
+      // CBT Ujian Mahasiswa
+      ujianAktifId: null,
+      soalIdx: 0,
+      jawabanUjian: {},
+      sisaDetik: 0,
+      timerId: null,
+      konfirmasiUjian: false,
+      hasilUjian: null
+    };
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(portalData));
+      } catch (e) {
+        // Abaikan jika dibatasi sandbox
+      }
+    }
+
+    async function persistData() {
+      saveLocalData();
+      if (db && currentUser && docRef) {
+        try {
+          await setDoc(docRef, {
+            payload: JSON.stringify(portalData),
+            updatedAt: Date.now()
+          });
+        } catch (err) {
+          // Tetap aman tersimpan di localStorage
+        }
+      }
+    }
+
+    async function initCloudStorage() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          storageMode = 'Penyimpanan Lokal';
+          render();
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dedi-eduhub-app';
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          storageMode = 'Penyimpanan Lokal';
+          render();
+          return;
+        }
+
+        docRef = doc(db, 'artifacts', appId, 'public', 'data', 'dedi_eduhub_state', 'engai301');
+        storageMode = 'Cloud Firestore';
+
+        onSnapshot(
+          docRef,
+          (snap) => {
+            if (snap.exists() && snap.data().payload) {
+              try {
+                const parsed = JSON.parse(snap.data().payload);
+                if (parsed && parsed.settings && parsed.students) {
+                  portalData = parsed;
+                  saveLocalData();
+                  render();
+                }
+              } catch (e) {
+                // Abaikan error parse
+              }
+            } else {
+              persistData();
+            }
+          },
+          () => {
+            storageMode = 'Penyimpanan Lokal';
+            render();
+          }
+        );
+        render();
+      } catch (e) {
+        storageMode = 'Penyimpanan Lokal';
+        render();
+      }
+    }
+
+    // =========================================================================
+    // 4. HELPER KALKULASI & UTILITAS
+    // =========================================================================
+    function getMhs(nim = state.nimAktif) {
+      return portalData.students[nim] || Object.values(portalData.students)[0];
+    }
+
+    function hitungKehadiran(mhs) {
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      let hadir = 0, izin = 0, alpha = 0;
+      for (let i = 1; i <= pAktif; i++) {
+        const st = mhs.absensi[i];
+        if (st === 'Hadir') hadir++;
+        else if (st === 'Izin') izin++;
+        else if (st === 'Alpha') alpha++;
+      }
+      const persen = pAktif > 0 ? Math.round((hadir / pAktif) * 100) : 0;
+      const pAktifDone = mhs.absensi[pAktif] === 'Hadir';
+      return { hadir, izin, alpha, totalSesi: pAktif, persen, layakUAS: persen >= 75, pAktifDone };
+    }
+
+    function hitungNilaiAkhir(mhs) {
+      const keh = hitungKehadiran(mhs);
+      const skorHadir = keh.persen;
+
+      const dinilai = mhs.tugas.filter(t => t.skor !== null && t.skor !== '');
+      const skorTugas = dinilai.length > 0
+        ? Math.round(dinilai.reduce((acc, t) => acc + Number(t.skor), 0) / dinilai.length)
+        : 0;
+
+      const skorUts = mhs.ujian.uts.skor !== null ? Number(mhs.ujian.uts.skor) : 0;
+      const skorUas = mhs.ujian.uas.skor !== null ? Number(mhs.ujian.uas.skor) : 0;
+
+      // Bobot: Kehadiran 10%, Tugas 25%, UTS 30%, UAS 35%
+      const angka = Number(((skorHadir * 0.10) + (skorTugas * 0.25) + (skorUts * 0.30) + (skorUas * 0.35)).toFixed(1));
+
+      let huruf = 'E';
+      if (angka >= 85) huruf = 'A';
+      else if (angka >= 80) huruf = 'A-';
+      else if (angka >= 75) huruf = 'B+';
+      else if (angka >= 70) huruf = 'B';
+      else if (angka >= 65) huruf = 'B-';
+      else if (angka >= 60) huruf = 'C+';
+      else if (angka >= 55) huruf = 'C';
+      else if (angka >= 45) huruf = 'D';
+
+      return { skorHadir, skorTugas, skorUts, skorUas, angka, huruf, lulus: angka >= 55 };
+    }
+
+    function showToast(pesan, tipe = 'emerald') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const dot = tipe === 'emerald' ? 'bg-emerald-400' : tipe === 'amber' ? 'bg-amber-400' : tipe === 'rose' ? 'bg-rose-400' : 'bg-indigo-400';
+      el.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-700/70 text-xs font-semibold animate-fade-up max-w-sm';
+      el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0 ${dot}"></span><span>${pesan}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function bukaModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function tutupModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      if (id === 'modal-ujian') clearInterval(state.timerId);
+    }
+
+    function bukaKonfirmasi(judul, pesan, onConfirm) {
+      document.getElementById('modal-konf-judul').textContent = judul;
+      document.getElementById('modal-konf-pesan').textContent = pesan;
+      const btnYa = document.getElementById('modal-konf-ya');
+      btnYa.onclick = () => {
+        tutupModal('modal-konfirmasi');
+        onConfirm();
+      };
+      bukaModal('modal-konfirmasi');
+    }
+
+    function unduhFile(namaFile, isi, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([isi], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = namaFile;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function salinPrompt(key) {
+      const item = promptTemplates[key];
+      const ta = document.createElement('textarea');
+      ta.value = item.prompt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Prompt "${item.label}" berhasil disalin!`, 'indigo');
+      } catch (e) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual.', 'amber');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 5. AKSI LOGIN, NAVIGASI & SWITCH MODE DOSEN / MAHASISWA
+    // =========================================================================
+    function quickFillMhs(nim) {
+      const elNim = document.getElementById('login-nim');
+      const elPass = document.getElementById('login-pass');
+      if (elNim) elNim.value = nim;
+      if (elPass) elPass.value = 'EDUHUB-2026';
+      showToast(`NIM ${nim} (${portalData.students[nim].nama}) siap masuk.`, 'indigo');
+    }
+
+    function prosesLoginMahasiswa(e) {
+      e.preventDefault();
+      const nim = document.getElementById('login-nim').value.trim();
+      if (portalData.students[nim]) {
+        state.nimAktif = nim;
+      } else {
+        state.nimAktif = '2024081001';
+        showToast('NIM tamu digunakan. Masuk sebagai Alya Putri Ramadhani.', 'amber');
+      }
+      state.halaman = 'dashboard';
+      state.menuMhs = 'dashboard';
+      showToast(`Selamat datang di ${BRAND.nama}, ${getMhs().nama}!`);
+      render();
+    }
+
+    function prosesLoginDosen(e) {
+      e.preventDefault();
+      const pin = document.getElementById('login-pin-dosen').value.trim();
+      if (pin !== BRAND.pinDosen) {
+        showToast('PIN Dosen salah! Gunakan PIN demo: dedi2026', 'rose');
+        return;
+      }
+      state.halaman = 'admin';
+      state.menuDosen = 'ringkasan';
+      showToast(`Selamat datang di Panel Dosen, ${BRAND.dosen}!`, 'indigo');
+      render();
+    }
+
+    function switchKeModeDosen() {
+      state.halaman = 'admin';
+      state.sidebarMobile = false;
+      showToast('Beralih ke Panel Khusus Dosen (Admin Mode).', 'indigo');
+      render();
+    }
+
+    function switchKeModeMahasiswa() {
+      state.halaman = 'dashboard';
+      state.sidebarMobile = false;
+      showToast(`Pratinjau Tampilan Mahasiswa: ${getMhs().nama}`, 'emerald');
+      render();
+    }
+
+    function logout() {
+      state.halaman = 'login';
+      state.sidebarMobile = false;
+      showToast('Kembali ke halaman Login.', 'indigo');
+      render();
+    }
+
+    function switchAkunMhs(nim) {
+      state.nimAktif = nim;
+      showToast(`Beralih ke akun ${getMhs().nama} (${nim})`, 'indigo');
+      render();
+    }
+
+    function gantiMenuMhs(menu) {
+      state.menuMhs = menu;
+      state.sidebarMobile = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function gantiMenuDosen(menu) {
+      state.menuDosen = menu;
+      state.sidebarMobile = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. AKSI MAHASISWA (PRESENSI, MATERI, TUGAS, UJIAN CBT)
+    // =========================================================================
+    async function submitPresensiMahasiswa(e) {
+      e.preventDefault();
+      const kodeInput = document.getElementById('input-kode-presensi').value.trim().toUpperCase();
+      const kodeResmi = (portalData.settings.kodePresensi || 'ENGAI09').toUpperCase();
+      if (kodeInput !== kodeResmi) {
+        showToast(`Kode presensi tidak sesuai. Gunakan kode aktif: ${kodeResmi}`, 'rose');
+        return;
+      }
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      getMhs().absensi[pAktif] = 'Hadir';
+      await persistData();
+      showToast(`Presensi Pertemuan ${pAktif} tercatat HADIR dan tersimpan permanen!`);
+      render();
+    }
+
+    function bukaPreviewMateri(id) {
+      const m = portalData.materi.find(x => x.id === id);
+      if (!m) return;
+      const dom = portalData.settings.domain;
+      document.getElementById('modal-materi-badge').textContent = `${m.kategori} • Pertemuan ${m.p}`;
+      document.getElementById('modal-materi-domain').textContent = dom;
+      document.getElementById('modal-materi-judul').textContent = m.judul;
+      document.getElementById('modal-materi-author').textContent = `Dosen Pengampu: ${BRAND.dosen}`;
+      document.getElementById('modal-materi-desc').textContent = m.desc;
+
+      const poinBox = document.getElementById('modal-materi-poin-box');
+      if (m.poin && m.poin.length > 0) {
+        poinBox.classList.remove('hidden');
+        document.getElementById('modal-materi-poin').innerHTML = m.poin.map(p => `<li>${p}</li>`).join('');
+      } else {
+        poinBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-materi-btn-unduh').onclick = () => {
+        unduhMateriTxt(m.id);
+        tutupModal('modal-materi');
+      };
+      bukaModal('modal-materi');
+    }
+
+    function unduhMateriTxt(id) {
+      const m = portalData.materi.find(x => x.id === id);
+      if (!m) return;
+      const dom = portalData.settings.domain;
+      const isi = [
+        `====================================================================`,
+        `${BRAND.nama.toUpperCase()} — ${dom}`,
+        `MATERI PERKULIAHAN ${infoMK.kode}: ${infoMK.nama}`,
+        `Dosen Pengampu : ${BRAND.dosen}`,
+        `Semester       : ${infoMK.semester}`,
+        `====================================================================`,
+        ``,
+        `Judul Materi   : ${m.judul}`,
+        `Pertemuan      : Pertemuan ${m.p}`,
+        `Kategori       : ${m.kategori}`,
+        ``,
+        `ISI & RINGKASAN MATERI:`,
+        m.desc,
+        ``,
+        ...(m.poin && m.poin.length > 0 ? [
+          `POIN PEMBELAJARAN & PRAKTIK AI:`,
+          ...m.poin.map((p, idx) => `${idx + 1}. ${p}`),
+          ``
+        ] : []),
+        `--------------------------------------------------------------------`,
+        `Sumber Resmi   : https://${dom}`,
+        `Dosen Pengampu : ${BRAND.dosen}`
+      ].join('\n');
+      const fileName = m.judul.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9]/g, '_') + '.txt';
+      unduhFile(fileName, isi);
+      showToast(`Mengunduh "${m.judul}" berhasil!`);
+    }
+
+    function bukaModalTugas(id) {
+      const t = getMhs().tugas.find(x => x.id === id);
+      if (!t) return;
+      state.tugasDipilihId = id;
+      document.getElementById('modal-tugas-judul').textContent = t.judul;
+      document.getElementById('modal-tugas-deadline').textContent = `Tenggat: ${t.deadline}`;
+      document.getElementById('label-file-tugas').textContent = 'Klik untuk memilih berkas dari perangkat';
+      document.getElementById('input-file-tugas').value = '';
+      document.getElementById('input-link-tugas').value = '';
+      document.getElementById('input-refleksi-tugas').value = t.refleksi || '';
+      bukaModal('modal-tugas');
+    }
+
+    function updateLabelFile(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById('label-file-tugas').textContent = `Berkas dipilih: ${input.files[0].name}`;
+      }
+    }
+
+    async function prosesKumpulTugas(e) {
+      e.preventDefault();
+      const t = getMhs().tugas.find(x => x.id === state.tugasDipilihId);
+      const fileEl = document.getElementById('input-file-tugas');
+      const linkVal = document.getElementById('input-link-tugas').value.trim();
+      const refleksi = document.getElementById('input-refleksi-tugas').value.trim();
+      const namaFile = (fileEl.files && fileEl.files[0])
+        ? fileEl.files[0].name
+        : (linkVal ? 'Tautan Google Docs/Drive' : `Tugas_${getMhs().nim}.pdf`);
+      const now = new Date();
+      const ts = `16 Des 2026, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (t) {
+        t.status = 'Menunggu Penilaian';
+        t.file = namaFile;
+        t.waktu = ts;
+        t.refleksi = refleksi;
+        if (t.skor === null) t.skor = 86;
+        t.catatanDosen = 'Berkas & AI Transparency Note diterima. Nilai sementara disinkronkan.';
+      }
+      await persistData();
+      tutupModal('modal-tugas');
+      showToast(`Tugas "${t.judul}" tersimpan permanen!`);
+      render();
+    }
+
+    function unduhTranskrip() {
+      const mhs = getMhs();
+      const n = hitungNilaiAkhir(mhs);
+      const dom = portalData.settings.domain;
+      const isi = [
+        `====================================================================`,
+        `${BRAND.nama.toUpperCase()} — PORTAL AKADEMIK (${dom})`,
+        `TRANSKRIP NILAI AKHIR MATA KULIAH`,
+        `${infoMK.kode} — ${infoMK.nama} (${infoMK.namaId})`,
+        `${infoMK.semester} • ${infoMK.sks} SKS • ${infoMK.kelas}`,
+        `====================================================================`,
+        ``,
+        `Nama Mahasiswa : ${mhs.nama}`,
+        `NIM            : ${mhs.nim}`,
+        `Program Studi  : ${mhs.prodi}`,
+        ``,
+        `RINCIAN KOMPONEN PENILAIAN:`,
+        `1. Kehadiran (10%) : ${n.skorHadir}  -> Kontribusi: ${(n.skorHadir * 0.10).toFixed(1)}`,
+        `2. Tugas (25%)     : ${n.skorTugas}  -> Kontribusi: ${(n.skorTugas * 0.25).toFixed(1)}`,
+        `3. UTS (30%)       : ${n.skorUts}  -> Kontribusi: ${(n.skorUts * 0.30).toFixed(1)}`,
+        `4. UAS (35%)       : ${n.skorUas}  -> Kontribusi: ${(n.skorUas * 0.35).toFixed(1)}`,
+        `--------------------------------------------------------------------`,
+        `NILAI AKHIR ANGKA  : ${n.angka}`,
+        `HURUF MUTU         : ${n.huruf}`,
+        `STATUS             : ${n.lulus ? 'LULUS' : 'DALAM PROSES'}`,
+        `--------------------------------------------------------------------`,
+        ``,
+        `Terverifikasi secara digital melalui ${BRAND.nama} (${dom})`,
+        `Dosen Pengampu Mata Kuliah:`,
+        ``,
+        `${BRAND.dosen}`,
+        `====================================================================`
+      ].join('\n');
+      unduhFile(`Transkrip_${mhs.nim}_${dom.replace(/\./g, '_')}.txt`, isi);
+      showToast('Transkrip resmi berhasil diunduh!');
+    }
+
+    // =========================================================================
+    // 7. LOGIKA CBT UJIAN MAHASISWA (UTS & UAS)
+    // =========================================================================
+    function mulaiUjian(ujianId) {
+      const u = portalData.ujian[ujianId];
+      if (!u) return;
+      if (!u.terbuka) {
+        showToast(`Sesi ${u.singkat} sedang dikunci oleh Dosen Pengampu.`, 'amber');
+        return;
+      }
+      state.ujianAktifId = ujianId;
+      state.soalIdx = 0;
+      state.jawabanUjian = {};
+      state.konfirmasiUjian = false;
+      state.hasilUjian = null;
+      state.sisaDetik = (Number(u.durasiMenit) || 15) * 60;
+
+      clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        if (state.sisaDetik > 0) {
+          state.sisaDetik--;
+          const el = document.getElementById('exam-countdown');
+          if (el) {
+            const m = String(Math.floor(state.sisaDetik / 60)).padStart(2, '0');
+            const s = String(state.sisaDetik % 60).padStart(2, '0');
+            el.textContent = `${m}:${s}`;
+          }
+        } else {
+          finalisasiUjian();
+        }
+      }, 1000);
+
+      renderModalUjian();
+      bukaModal('modal-ujian');
+    }
+
+    function pilihJawabanPG(idxSoal, opsiIdx) {
+      state.jawabanUjian[idxSoal] = opsiIdx;
+      renderModalUjian();
+    }
+
+    async function finalisasiUjian() {
+      clearInterval(state.timerId);
+      const u = portalData.ujian[state.ujianAktifId];
+      let benar = 0;
+      const hurufOpsi = ['A', 'B', 'C', 'D'];
+      const review = u.soal.map((s, idx) => {
+        const pilIdx = state.jawabanUjian[idx];
+        const isBenar = pilIdx === s.kunciIndex;
+        if (isBenar) benar++;
+        return {
+          no: idx + 1,
+          pertanyaan: s.pertanyaan,
+          jwb: pilIdx !== undefined ? `${hurufOpsi[pilIdx]}. ${s.opsi[pilIdx]}` : '(Tidak dijawab)',
+          kunci: `${hurufOpsi[s.kunciIndex]}. ${s.opsi[s.kunciIndex]}`,
+          isBenar
+        };
+      });
+      const skor = u.soal.length > 0 ? Math.round((benar / u.soal.length) * 100) : 0;
+      getMhs().ujian[state.ujianAktifId] = { status: 'Selesai', skor };
+      await persistData();
+      state.hasilUjian = { jenis: u.jenis, singkat: u.singkat, benar, total: u.soal.length, skor, review };
+      state.konfirmasiUjian = false;
+      showToast(`Ujian ${u.singkat} selesai! Skor ${skor} tersimpan permanen.`);
+      renderModalUjian();
+      render();
+    }
+
+    function renderModalUjian() {
+      const box = document.getElementById('modal-ujian-konten');
+      const u = portalData.ujian[state.ujianAktifId];
+      const mhs = getMhs();
+      const dom = portalData.settings.domain;
+      const hurufOpsi = ['A', 'B', 'C', 'D'];
+
+      if (state.hasilUjian) {
+        const h = state.hasilUjian;
+        box.innerHTML = `
+          <div class="p-6 sm:p-8 overflow-y-auto space-y-5">
+            <div class="text-center space-y-2">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+              </div>
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">Tersimpan ke Buku Nilai Dosen &amp; Mahasiswa</span>
+              <h3 class="text-xl font-extrabold text-slate-900">${h.jenis} Selesai</h3>
+              <p class="text-xs text-slate-500">${mhs.nama} (NIM: ${mhs.nim}) • ${BRAND.nama}</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                <p class="text-[11px] font-semibold text-slate-500">Jawaban Benar</p>
+                <p class="text-xl font-extrabold text-slate-900 mt-0.5">${h.benar} / ${h.total}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-indigo-600 text-white text-center shadow-md">
+                <p class="text-[11px] font-semibold text-indigo-200">Skor Ujian</p>
+                <p class="text-2xl font-extrabold mt-0.5">${h.skor}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Review Hasil Jawaban</p>
+              ${h.review.map(r => `
+                <div class="p-3.5 rounded-2xl border text-xs ${r.isBenar ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'}">
+                  <p class="font-bold text-slate-900">${r.no}. ${r.pertanyaan}</p>
+                  <p class="mt-1 ${r.isBenar ? 'text-emerald-700' : 'text-rose-700'}">Jawaban Anda: <strong>${r.jwb}</strong></p>
+                  ${!r.isBenar ? `<p class="text-slate-600 mt-0.5">Kunci: <strong>${r.kunci}</strong></p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-center gap-2.5 pt-2">
+              <button onclick="tutupModal('modal-ujian'); gantiMenuMhs('nilai');" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
+                Lihat Update Nilai Akhir →
+              </button>
+              <button onclick="tutupModal('modal-ujian')" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
+            </div>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const soal = u.soal[state.soalIdx];
+      const m = String(Math.floor(state.sisaDetik / 60)).padStart(2, '0');
+      const s = String(state.sisaDetik % 60).padStart(2, '0');
+
+      box.innerHTML = `
+        <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-slate-950">${u.singkat} • Mode Fokus</span>
+              <span class="text-[10px] font-mono text-slate-400">${dom}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold mt-1">${u.jenis}</h3>
+            <p class="text-[11px] text-slate-400 break-words">Penguji: ${BRAND.dosen}</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="px-4 py-1.5 rounded-2xl bg-slate-800 border border-slate-700 text-center">
+              <p class="text-[10px] uppercase font-bold text-slate-400">Sisa Waktu</p>
+              <p id="exam-countdown" class="text-base font-mono font-extrabold text-amber-400">${m}:${s}</p>
+            </div>
+            <button onclick="tutupModal('modal-ujian')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div class="md:col-span-3 space-y-3">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Navigasi Soal (${u.soal.length})</p>
+            <div class="grid grid-cols-5 md:grid-cols-2 gap-2">
+              ${u.soal.map((_, idx) => {
+                const isi = state.jawabanUjian[idx] !== undefined;
+                const aktif = idx === state.soalIdx;
+                return `
+                  <button onclick="state.soalIdx=${idx}; state.konfirmasiUjian=false; renderModalUjian();"
+                    class="py-2.5 rounded-2xl text-xs font-bold border transition ${
+                      aktif ? 'bg-indigo-600 text-white border-indigo-600 shadow' :
+                      isi ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                      'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }">No. ${idx + 1}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="md:col-span-9 flex flex-col justify-between space-y-6">
+            ${state.konfirmasiUjian ? `
+              <div class="p-6 rounded-3xl bg-amber-50 border border-amber-200 space-y-4">
+                <h4 class="text-base font-extrabold text-slate-900">Selesaikan &amp; Kumpulkan ${u.singkat}?</h4>
+                <p class="text-xs text-slate-700 leading-relaxed">Skor akan langsung dihitung (0–100) dan tersimpan permanen ke Buku Nilai Dosen serta Transkrip Mahasiswa.</p>
+                <div class="flex items-center gap-2">
+                  <button onclick="finalisasiUjian()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">Ya, Kumpulkan Sekarang</button>
+                  <button onclick="state.konfirmasiUjian=false; renderModalUjian();" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Periksa Kembali</button>
+                </div>
+              </div>
+            ` : `
+              <div class="space-y-4">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Soal ${state.soalIdx + 1} dari ${u.soal.length}</span>
+                <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${soal.pertanyaan}</p>
+                <div class="space-y-2.5">
+                  ${soal.opsi.map((op, oIdx) => {
+                    const sel = state.jawabanUjian[state.soalIdx] === oIdx;
+                    return `
+                      <button type="button" onclick="pilihJawabanPG(${state.soalIdx}, ${oIdx})"
+                        class="w-full text-left p-4 rounded-2xl border text-sm transition flex items-start gap-3 ${
+                          sel ? 'bg-indigo-50 border-indigo-500 text-indigo-950 font-semibold ring-2 ring-indigo-200' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                        }">
+                        <span class="w-4 h-4 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0 ${sel ? 'border-indigo-600' : 'border-slate-300'}">
+                          ${sel ? '<span class="w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
+                        </span>
+                        <span><strong>${hurufOpsi[oIdx]}.</strong> ${op}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button onclick="state.soalIdx=${Math.max(0, state.soalIdx - 1)}; renderModalUjian();" ${state.soalIdx === 0 ? 'disabled' : ''}
+                  class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition">← Sebelumnya</button>
+                ${state.soalIdx < u.soal.length - 1
+                  ? `<button onclick="state.soalIdx=${state.soalIdx + 1}; renderModalUjian();" class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Soal Berikutnya →</button>`
+                  : `<button onclick="state.konfirmasiUjian=true; renderModalUjian();" class="px-6 py-2.5 rounded-2xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md transition">Selesai Ujian</button>`
+                }
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. AKSI ADMIN PANEL DOSEN (6 MODUL LENGKAP)
+    // =========================================================================
+    async function simpanKontrolSesi(e) {
+      e.preventDefault();
+      const p = Number(document.getElementById('adm-pertemuan').value);
+      const kode = document.getElementById('adm-kode-presensi').value.trim().toUpperCase();
+      const pengumuman = document.getElementById('adm-pengumuman').value.trim();
+
+      portalData.settings.pertemuanAktif = p;
+      portalData.settings.kodePresensi = kode || 'ENGAI09';
+      portalData.settings.pengumuman = pengumuman;
+      await persistData();
+      showToast(`Kontrol sesi P${p} (Kode: ${portalData.settings.kodePresensi}) berhasil disimpan!`);
+      render();
+    }
+
+    async function cycleStatusAbsensi(nim, p) {
+      const mhs = portalData.students[nim];
+      if (!mhs) return;
+      const urutan = ['Hadir', 'Izin', 'Alpha', 'Belum Absen'];
+      const saatIni = mhs.absensi[p] || 'Belum Absen';
+      const next = urutan[(urutan.indexOf(saatIni) + 1) % urutan.length];
+      if (next === 'Belum Absen') {
+        delete mhs.absensi[p];
+      } else {
+        mhs.absensi[p] = next;
+      }
+      await persistData();
+      showToast(`Absensi ${mhs.nama} (P${p}) diubah menjadi: ${next}`, 'indigo');
+      render();
+    }
+
+    async function tambahMateriDosen(e) {
+      e.preventDefault();
+      const p = Number(document.getElementById('adm-mat-p').value);
+      const kategori = document.getElementById('adm-mat-kat').value;
+      const judul = document.getElementById('adm-mat-judul').value.trim();
+      const desc = document.getElementById('adm-mat-desc').value.trim();
+
+      const baru = {
+        id: 'mat-' + Date.now(),
+        p,
+        kategori,
+        judul,
+        ukuran: '1.5 MB',
+        desc,
+        poin: ['Materi tambahan dari Dosen Pengampu', 'Gunakan secara etis sesuai panduan ENG-AI 301']
+      };
+      portalData.materi.unshift(baru);
+      await persistData();
+      showToast(`Materi "${judul}" berhasil ditambahkan dan langsung tersedia bagi mahasiswa!`);
+      render();
+    }
+
+    function hapusMateriDosen(id) {
+      const m = portalData.materi.find(x => x.id === id);
+      if (!m) return;
+      bukaKonfirmasi('Hapus Materi Kuliah?', `Materi "${m.judul}" akan dihapus dari portal mahasiswa.`, async () => {
+        portalData.materi = portalData.materi.filter(x => x.id !== id);
+        await persistData();
+        showToast('Materi berhasil dihapus.', 'amber');
+        render();
+      });
+    }
+
+    async function toggleKunciUjian(jenis) {
+      portalData.ujian[jenis].terbuka = !portalData.ujian[jenis].terbuka;
+      await persistData();
+      const st = portalData.ujian[jenis].terbuka ? 'DIBUKA' : 'DIKUNCI';
+      showToast(`Sesi ${jenis.toUpperCase()} sekarang ${st} bagi mahasiswa.`, 'indigo');
+      render();
+    }
+
+    async function tambahSoalUjianDosen(e) {
+      e.preventDefault();
+      const jenis = state.adminUjianTab;
+      const pertanyaan = document.getElementById('adm-soal-tanya').value.trim();
+      const opA = document.getElementById('adm-soal-a').value.trim();
+      const opB = document.getElementById('adm-soal-b').value.trim();
+      const opC = document.getElementById('adm-soal-c').value.trim();
+      const opD = document.getElementById('adm-soal-d').value.trim();
+      const kunciIndex = Number(document.getElementById('adm-soal-kunci').value);
+
+      const u = portalData.ujian[jenis];
+      u.soal.push({
+        no: u.soal.length + 1,
+        pertanyaan,
+        opsi: [opA, opB, opC, opD],
+        kunciIndex
+      });
+      await persistData();
+      showToast(`Soal baru berhasil ditambahkan ke bank soal ${u.singkat}!`);
+      render();
+    }
+
+    function hapusSoalUjianDosen(jenis, idx) {
+      const u = portalData.ujian[jenis];
+      if (u.soal.length <= 1) {
+        showToast('Minimal harus tersisa 1 soal di dalam ujian.', 'amber');
+        return;
+      }
+      bukaKonfirmasi('Hapus Soal Ujian?', `Hapus soal nomor ${idx + 1} dari ${u.singkat}?`, async () => {
+        u.soal.splice(idx, 1);
+        await persistData();
+        showToast('Soal ujian berhasil dihapus.', 'amber');
+        render();
+      });
+    }
+
+    async function updateNilaiManual(nim, field, val) {
+      const mhs = portalData.students[nim];
+      if (!mhs) return;
+      const num = Math.max(0, Math.min(100, Number(val) || 0));
+
+      if (field === 'tugas') {
+        mhs.tugas.forEach(t => {
+          t.skor = num;
+          if (t.status === 'Menunggu Penilaian') t.status = 'Dinilai';
+        });
+      } else if (field === 'uts') {
+        mhs.ujian.uts.skor = num;
+        mhs.ujian.uts.status = 'Selesai';
+      } else if (field === 'uas') {
+        mhs.ujian.uas.skor = num;
+        mhs.ujian.uas.status = 'Selesai';
+      }
+      await persistData();
+      showToast(`Nilai ${field.toUpperCase()} untuk ${mhs.nama} diperbarui menjadi ${num}.`);
+      render();
+    }
+
+    function eksporNilaiExcelCSV() {
+      const dom = portalData.settings.domain;
+      const header = [
+        'No', 'NIM', 'Nama Mahasiswa', 'Program Studi', 'Kelas',
+        'Kehadiran (%)', 'Rata-rata Tugas', 'Nilai UTS', 'Nilai UAS',
+        'Nilai Akhir (Bobot 10-25-30-35)', 'Grade Huruf', 'Status Kelulusan'
+      ];
+      const rows = Object.values(portalData.students).map((mhs, idx) => {
+        const n = hitungNilaiAkhir(mhs);
+        return [
+          idx + 1,
+          `"${mhs.nim}"`,
+          `"${mhs.nama}"`,
+          `"${mhs.prodi}"`,
+          `"${mhs.kelas}"`,
+          n.skorHadir,
+          n.skorTugas,
+          n.skorUts,
+          n.skorUas,
+          n.angka,
+          `"${n.huruf}"`,
+          `"${n.lulus ? 'LULUS' : 'DALAM PROSES'}"`
+        ].join(',');
+      });
+
+      const meta = [
+        `"${BRAND.nama} (${dom}) — Rekap Nilai ${infoMK.kode}: ${infoMK.nama}"`,
+        `"Dosen Pengampu: ${BRAND.dosen}"`,
+        `"Semester: ${infoMK.semester}"`,
+        ''
+      ];
+
+      // UTF-8 BOM (\uFEFF) agar Microsoft Excel otomatis mengenali karakter & kolom dengan rapi
+      const csvContent = '\uFEFF' + [...meta, header.join(','), ...rows].join('\r\n');
+      unduhFile(`Rekap_Nilai_${infoMK.kode}_${dom.replace(/\./g, '_')}.csv`, csvContent, 'text/csv;charset=utf-8;');
+      showToast('File Excel (.CSV) rekap nilai seluruh mahasiswa berhasil diunduh!');
+    }
+
+    async function simpanPengaturanDomain(domainBaru) {
+      const clean = domainBaru.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+      if (!clean) {
+        showToast('Nama subdomain tidak boleh kosong.', 'rose');
+        return;
+      }
+      portalData.settings.domain = clean;
+      await persistData();
+      showToast(`Subdomain portal berhasil diperbarui ke: ${clean}`, 'indigo');
+      render();
+    }
+
+    function resetDataDemo() {
+      bukaKonfirmasi(
+        'Reset Seluruh Data ke Pengaturan Awal?',
+        'Seluruh perubahan presensi, tugas baru, soal tambahan, dan nilai yang diubah akan dikembalikan ke data demo awal.',
+        async () => {
+          portalData = createDefaultPortalData();
+          await persistData();
+          showToast('Seluruh data berhasil direset ke kondisi awal.', 'emerald');
+          render();
+        }
+      );
+    }
+
+    // =========================================================================
+    // 9. RENDER HALAMAN LOGIN GANDA (MAHASISWA NIM & PANEL DOSEN)
+    // =========================================================================
+    function renderLogin() {
+      const dom = portalData.settings.domain;
+      const isMhs = state.loginTab === 'mahasiswa';
+
+      return `
+        <div class="flex-1 bg-slate-50 flex flex-col justify-between p-4 sm:p-8 animate-fade-up">
+          <div class="flex-1 flex items-center justify-center">
+            <div class="max-w-5xl w-full bg-white rounded-[2rem] shadow-xl shadow-slate-200/80 border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+              
+              <!-- Sisi Kiri Branding Dedi EduHub -->
+              <div class="lg:col-span-5 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 text-white p-8 sm:p-10 flex flex-col justify-between">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-6">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold">
+                      <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-300"></i> ${BRAND.nama}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/30 border border-white/15 text-[11px] font-mono text-indigo-100">
+                      <i data-lucide="globe" class="w-3 h-3 text-emerald-300"></i> ${dom}
+                    </span>
+                  </div>
+                  <p class="text-[11px] uppercase tracking-wider font-bold text-indigo-200">${infoMK.kode} • ${infoMK.sks} SKS • ${infoMK.kelas}</p>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight mt-1">${infoMK.nama}</h1>
+                  <p class="text-xs text-indigo-100 mt-3 leading-relaxed">
+                    Hub perkuliahan interaktif untuk jadwal &amp; RPS, presensi harian, materi, pengumpulan tugas, nilai akhir, serta portal ujian UTS &amp; UAS.
+                  </p>
+                </div>
+                <div class="mt-8 pt-6 border-t border-white/15 space-y-1.5 text-xs">
+                  <p class="text-[10px] uppercase tracking-wider text-indigo-200 font-bold">Dosen Pengampu</p>
+                  <p class="font-bold text-white leading-snug break-words">${BRAND.dosen}</p>
+                  <div class="flex items-center justify-between pt-2 text-[11px] text-indigo-200">
+                    <span>${infoMK.semester}</span>
+                    <span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">${storageMode}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sisi Kanan Form Login Ganda -->
+              <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+                <!-- Tab Switcher Login Mahasiswa vs Login Dosen -->
+                <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/70 mb-6">
+                  <button type="button" onclick="state.loginTab='mahasiswa'; render();"
+                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                      isMhs ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    }">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Login Mahasiswa (NIM)</span>
+                  </button>
+                  <button type="button" onclick="state.loginTab='dosen'; render();"
+                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                      !isMhs ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    }">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Panel Khusus Dosen</span>
+                  </button>
+                </div>
+
+                ${isMhs ? `
+                  <div class="mb-5">
+                    <h2 class="text-xl font-extrabold text-slate-900">Masuk Portal Mahasiswa</h2>
+                    <p class="text-xs text-slate-500 mt-1">Masukkan NIM Anda untuk mengakses presensi, materi, tugas, nilai, dan ujian.</p>
+                  </div>
+
+                  <form onsubmit="prosesLoginMahasiswa(event)" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Induk Mahasiswa (NIM)</label>
+                      <input id="login-nim" type="text" required placeholder="Contoh: 2024081001"
+                        class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi / Kode Kelas (Opsional untuk Demo)</label>
+                      <input id="login-pass" type="password" placeholder="Masukkan kata sandi atau langsung klik Masuk"
+                        class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition inline-flex items-center justify-center gap-2">
+                      <span>Masuk ke Portal Mahasiswa</span>
+                      <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                  </form>
+
+                  <div class="mt-6 pt-5 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Isi Cepat Demo (4 Akun Mahasiswa)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${Object.values(portalData.students).map(s => `
+                        <button type="button" onclick="quickFillMhs('${s.nim}')" class="p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left transition">
+                          <p class="text-xs font-extrabold text-slate-900 truncate">${s.nama}</p>
+                          <p class="text-[11px] font-mono text-indigo-600 font-semibold">NIM: ${s.nim}</p>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="mb-5">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mb-1.5">Akses Administrator Perkuliahan</span>
+                    <h2 class="text-xl font-extrabold text-slate-900">Masuk Panel Khusus Dosen</h2>
+                    <p class="text-xs text-slate-500 mt-1 break-words">Kelola sesi presensi, materi, bank soal UTS/UAS, dan ekspor nilai Excel untuk <strong class="text-slate-800">${BRAND.dosen}</strong>.</p>
+                  </div>
+
+                  <form onsubmit="prosesLoginDosen(event)" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN Akses Dosen (Demo Terisi Otomatis)</label>
+                      <input id="login-pin-dosen" type="text" required value="${BRAND.pinDosen}"
+                        class="w-full px-4 py-3 text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-lg transition inline-flex items-center justify-center gap-2">
+                      <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                      <span>Buka Panel Khusus Dosen →</span>
+                    </button>
+                  </form>
+
+                  <div class="mt-6 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 space-y-1">
+                    <p class="font-bold">Fitur Admin Panel Dosen:</p>
+                    <p class="text-indigo-700">• Atur kode presensi harian &amp; ubah status absensi mahasiswa per pertemuan.</p>
+                    <p class="text-indigo-700">• Tambah materi kuliah &amp; soal pilihan ganda UTS/UAS secara langsung.</p>
+                    <p class="text-indigo-700">• Edit nilai dan ekspor rekap nilai seluruh mahasiswa ke Excel (.CSV).</p>
+                  </div>
+                `}
+              </div>
+
+            </div>
+          </div>
+
+          <footer class="text-center text-[11px] text-slate-500 pt-6">
+            © 2026 ${BRAND.nama} • <span class="font-mono font-semibold text-indigo-600">${dom}</span> — Portal Perkuliahan ${BRAND.dosen}
+          </footer>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. RENDER MODUL-MODUL MAHASISWA (7 HALAMAN)
+    // =========================================================================
+    function renderDashboardBento() {
+      const mhs = getMhs();
+      const keh = hitungKehadiran(mhs);
+      const nilai = hitungNilaiAkhir(mhs);
+      const tugasBelum = mhs.tugas.filter(t => t.status === 'Belum Dikumpulkan');
+      const activePrompt = promptTemplates[state.promptTab];
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8];
+      const dom = portalData.settings.domain;
+
+      const r = 36;
+      const kel = 2 * Math.PI * r;
+      const offset = kel - (keh.persen / 100) * kel;
+
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <!-- Banner Pengumuman dari Dosen -->
+          ${portalData.settings.pengumuman ? `
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200/80 flex items-start gap-3 text-xs text-indigo-950">
+              <i data-lucide="megaphone" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+              <div>
+                <span class="font-extrabold">Pengumuman Dosen: </span>
+                <span>${portalData.settings.pengumuman}</span>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <!-- 1. HERO BENTO CARD -->
+            <div class="md:col-span-8 rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 text-white p-6 sm:p-7 shadow-lg shadow-indigo-600/15 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Pertemuan ${pAktif} Aktif
+                  </span>
+                  <span class="px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold">${infoMK.kode} • ${infoMK.kelas}</span>
+                </div>
+                <p class="text-xs text-indigo-200 font-semibold">Halo, ${mhs.nama} 👋</p>
+                <h1 class="text-xl sm:text-2xl font-extrabold leading-snug mt-1">${rpsAktif.topik}</h1>
+                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-indigo-100">
+                  <span class="inline-flex items-center gap-1.5"><i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-indigo-200"></i> ${infoMK.jadwalRutin}</span>
+                  <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-indigo-200"></i> ${infoMK.lokasi}</span>
+                </div>
+              </div>
+              <div class="mt-6 flex flex-wrap gap-2.5">
+                <button onclick="gantiMenuMhs('presensi')" class="px-5 py-3 rounded-2xl text-xs font-extrabold transition shadow inline-flex items-center gap-1.5 ${
+                  keh.pAktifDone ? 'bg-emerald-400 text-slate-950' : 'bg-white text-indigo-700 hover:bg-indigo-50'
+                }">
+                  <i data-lucide="${keh.pAktifDone ? 'check-circle-2' : 'scan-line'}" class="w-4 h-4"></i>
+                  ${keh.pAktifDone ? `Presensi P${pAktif} Tercatat` : `Isi Presensi P${pAktif} Sekarang`}
+                </button>
+                <button onclick="gantiMenuMhs('materi')" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                  Buka Materi Kuliah
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. BENTO CARD KEHADIRAN -->
+            <div class="md:col-span-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Kehadiran</span>
+                <span class="text-xs font-bold ${keh.layakUAS ? 'text-emerald-600' : 'text-rose-600'}">${keh.hadir}/${keh.totalSesi} Hadir</span>
+              </div>
+              <div class="my-4 flex items-center gap-4">
+                <div class="relative w-20 h-20 shrink-0">
+                  <svg class="w-20 h-20 -rotate-90" viewBox="0 0 84 84">
+                    <circle cx="42" cy="42" r="${r}" stroke="#e2e8f0" stroke-width="7" fill="none" />
+                    <circle cx="42" cy="42" r="${r}" stroke="#10B981" stroke-width="7" fill="none"
+                      stroke-dasharray="${kel}" stroke-dashoffset="${offset}" stroke-linecap="round" />
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <span class="text-base font-extrabold text-slate-900">${keh.persen}%</span>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <p class="font-bold text-slate-900">${keh.pAktifDone ? `P${pAktif} Sudah Hadir` : `P${pAktif} Belum Absen`}</p>
+                  <p class="text-[11px] text-slate-500">Izin: ${keh.izin} • Alpha: ${keh.alpha}</p>
+                </div>
+              </div>
+              <button onclick="gantiMenuMhs('presensi')" class="w-full py-2.5 rounded-2xl text-xs font-bold transition ${
+                keh.pAktifDone ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+              }">
+                ${keh.pAktifDone ? 'Lihat Riwayat Presensi →' : `Isi Presensi P${pAktif} Sekarang`}
+              </button>
+            </div>
+
+            <!-- 3. BENTO CARD QUICK PROMPT LAB -->
+            <div class="md:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2.5 mb-3">
+                  <div class="w-9 h-9 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Quick Prompt Lab (English + AI)</h2>
+                    <p class="text-[11px] text-slate-500">Template prompt etis berbahasa Inggris siap pakai</p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  ${Object.entries(promptTemplates).map(([k, v]) => `
+                    <button onclick="state.promptTab='${k}'; render();" class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                      state.promptTab === k ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">${v.label}</button>
+                  `).join('')}
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <p class="text-xs font-bold text-slate-800 mb-1">${activePrompt.judul}</p>
+                  <p class="text-xs text-slate-600 font-mono leading-relaxed">${activePrompt.prompt}</p>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">Gunakan secara etis &amp; validasi hasil AI</span>
+                <button onclick="salinPrompt('${state.promptTab}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  Salin Prompt
+                </button>
+              </div>
+            </div>
+
+            <!-- 4. BENTO CARD PROFIL DOSEN PENGAMPU -->
+            <div class="md:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">Dosen Pengampu</span>
+                  <span class="text-[11px] font-mono font-semibold text-indigo-600">${dom}</span>
+                </div>
+                <div class="flex items-start gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-base shadow-md shrink-0">
+                    DD
+                  </div>
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-extrabold text-slate-900 leading-snug break-words">${BRAND.dosen}</h2>
+                    <p class="text-[11px] text-slate-500 mt-1">${BRAND.keahlian}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-3.5">
+                  ${BRAND.kredensial.map(c => `
+                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">${c}</span>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
+                <p class="font-bold text-slate-800">Jadwal Konsultasi</p>
+                <p class="text-slate-600 mt-0.5">${BRAND.konsultasi}</p>
+              </div>
+            </div>
+
+            <!-- 5. BENTO CARD INDEKS NILAI SEMENTARA -->
+            <div onclick="gantiMenuMhs('nilai')" class="md:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Indeks Nilai Sementara</span>
+                  <div class="flex items-baseline gap-2 mt-2.5">
+                    <span class="text-3xl font-extrabold text-slate-900">${nilai.angka}</span>
+                    <span class="text-xs font-semibold ${nilai.lulus ? 'text-emerald-600' : 'text-amber-600'}">
+                      ${nilai.lulus ? '• Lulus (Sementara)' : '• Lengkapi UTS/UAS'}
+                    </span>
+                  </div>
+                </div>
+                <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl font-extrabold shadow-lg shadow-indigo-600/20 shrink-0">
+                  ${nilai.huruf}
+                </div>
+              </div>
+              <div class="mt-4 grid grid-cols-4 gap-2 text-center text-[11px]">
+                <div class="p-2 rounded-xl bg-slate-50"><p class="text-slate-400">Hadir 10%</p><p class="font-extrabold text-slate-800">${nilai.skorHadir}</p></div>
+                <div class="p-2 rounded-xl bg-slate-50"><p class="text-slate-400">Tugas 25%</p><p class="font-extrabold text-slate-800">${nilai.skorTugas}</p></div>
+                <div class="p-2 rounded-xl bg-slate-50"><p class="text-slate-400">UTS 30%</p><p class="font-extrabold text-slate-800">${nilai.skorUts}</p></div>
+                <div class="p-2 rounded-xl bg-slate-50"><p class="text-slate-400">UAS 35%</p><p class="font-extrabold text-slate-800">${nilai.skorUas}</p></div>
+              </div>
+            </div>
+
+            <!-- 6. BENTO CARD AGENDA & TENGGAT -->
+            <div class="md:col-span-6 bg-slate-900 text-white rounded-3xl p-6 shadow-md flex flex-col justify-between">
+              <div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">Agenda &amp; Tenggat Terdekat</span>
+                <h3 class="text-base font-extrabold mt-3">
+                  ${tugasBelum.length > 0 ? `${tugasBelum.length} Tugas Belum Dikumpulkan` : 'Semua Tugas Sudah Terkumpul!'}
+                </h3>
+                <p class="text-xs text-slate-300 mt-1">
+                  ${tugasBelum.length > 0 ? `Terdekat: ${tugasBelum[0].judul} (${tugasBelum[0].deadline})` : `Status Ujian: UTS (${mhs.ujian.uts.status}) • UAS (${mhs.ujian.uas.status})`}
+                </p>
+              </div>
+              <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="gantiMenuMhs('tugas')" class="py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">Buka Tugas</button>
+                <button onclick="gantiMenuMhs('ujian')" class="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Portal Ujian (UTS/UAS) →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenuRps() {
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      const filters = ['Semua', 'Selesai', 'Minggu Aktif', 'Ujian'];
+
+      const mapped = rpsList.map(r => {
+        let st = 'Mendatang';
+        if (r.isExam) st = 'Ujian';
+        else if (r.p < pAktif) st = 'Selesai';
+        else if (r.p === pAktif) st = 'Minggu Aktif';
+        return { ...r, computedStatus: st };
+      });
+
+      const filtered = mapped.filter(r => state.filterRps === 'Semua' || r.computedStatus === state.filterRps);
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">${infoMK.kode} • ${infoMK.sks} SKS</span>
+              <h1 class="text-xl font-extrabold text-slate-900 mt-2">Jadwal &amp; RPS 16 Pertemuan</h1>
+              <p class="text-xs text-slate-600 mt-1 break-words">Dosen Pengampu: <strong class="text-slate-900">${BRAND.dosen}</strong></p>
+              <p class="text-xs text-slate-500 mt-0.5">${infoMK.jadwalRutin} • ${infoMK.lokasi}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              ${filters.map(f => `
+                <button onclick="state.filterRps='${f}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                  state.filterRps === f ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }">${f}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${filtered.map(r => `
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm ${
+                r.computedStatus === 'Minggu Aktif' ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-200'
+              }">
+                <div class="flex items-start gap-3.5">
+                  <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${
+                    r.computedStatus === 'Minggu Aktif' ? 'bg-indigo-600 text-white' :
+                    r.computedStatus === 'Ujian' ? 'bg-amber-100 text-amber-800' :
+                    r.computedStatus === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                  }">P${r.p}</span>
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">${r.topik}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">${r.capaian}</p>
+                    <p class="text-[11px] text-slate-400 mt-1">${r.tgl}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold ${
+                    r.computedStatus === 'Minggu Aktif' ? 'bg-indigo-600 text-white' :
+                    r.computedStatus === 'Ujian' ? 'bg-amber-50 text-amber-700' :
+                    r.computedStatus === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                  }">${r.computedStatus}</span>
+                  ${r.isExam ? `<button onclick="gantiMenuMhs('ujian')" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold">Buka Ujian</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenuPresensi() {
+      const mhs = getMhs();
+      const keh = hitungKehadiran(mhs);
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      const kodeResmi = portalData.settings.kodePresensi || 'ENGAI09';
+      const rpsAktif = rpsList.find(r => r.p === pAktif) || rpsList[8];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-6 space-y-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Presensi Aktif Pertemuan ${pAktif}
+              </span>
+              <h1 class="text-lg font-extrabold text-slate-900">${rpsAktif.topik}</h1>
+              <p class="text-xs text-slate-500">${infoMK.jadwalRutin} • ${infoMK.lokasi}</p>
+              <p class="text-xs text-indigo-700 font-semibold pt-1">
+                Kode Demo Presensi: <span class="font-mono bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg">${kodeResmi}</span>
+              </p>
+            </div>
+
+            <div class="lg:col-span-6">
+              ${keh.pAktifDone ? `
+                <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
+                  <p class="text-sm font-extrabold text-emerald-800">✓ Presensi Pertemuan ${pAktif} Tercatat Hadir!</p>
+                  <p class="text-xs text-emerald-700">Total kehadiran: <strong>${keh.hadir}/${keh.totalSesi} (${keh.persen}%)</strong> • Tersimpan permanen.</p>
+                </div>
+              ` : `
+                <form onsubmit="submitPresensiMahasiswa(event)" class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="text-xs font-bold text-slate-700">Masukkan Kode Presensi</label>
+                      <button type="button" onclick="document.getElementById('input-kode-presensi').value='${kodeResmi}'" class="text-[11px] font-bold text-indigo-600 hover:underline">Isi Otomatis</button>
+                    </div>
+                    <input id="input-kode-presensi" type="text" required placeholder="Ketik ${kodeResmi}"
+                      class="w-full px-4 py-2.5 text-sm font-mono uppercase bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-md shadow-emerald-500/20 transition">
+                    Konfirmasi Hadir Pertemuan ${pAktif}
+                  </button>
+                </form>
+              `}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-slate-900">Riwayat Pertemuan 1–16 — ${mhs.nama}</h2>
+              <span class="text-xs font-bold text-emerald-700">${keh.hadir}/${keh.totalSesi} Sesi Berjalan (${keh.persen}%)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-6 py-3.5">Pertemuan</th>
+                    <th class="px-6 py-3.5">Tanggal</th>
+                    <th class="px-6 py-3.5">Topik</th>
+                    <th class="px-6 py-3.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rpsList.map(r => {
+                    const st = mhs.absensi[r.p] || (r.p === pAktif ? 'Belum Absen' : (r.p < pAktif ? 'Alpha' : 'Mendatang'));
+                    return `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-6 py-3.5 font-bold text-slate-900">P${r.p}</td>
+                        <td class="px-6 py-3.5 text-slate-500">${r.tgl}</td>
+                        <td class="px-6 py-3.5 text-slate-800">${r.topik}</td>
+                        <td class="px-6 py-3.5 text-right">
+                          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold ${
+                            st === 'Hadir' ? 'bg-emerald-50 text-emerald-700' :
+                            st === 'Izin' ? 'bg-amber-50 text-amber-700' :
+                            st === 'Alpha' ? 'bg-rose-50 text-rose-700' :
+                            st === 'Belum Absen' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500'
+                          }">${st}</span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenuMateri() {
+      const katList = ['Semua', 'Slide Kuliah', 'Panduan Prompt', 'Lembar Kerja', 'Rubrik & Etika'];
+      const hasil = portalData.materi.filter(m => {
+        const okKat = state.katMateri === 'Semua' || m.kategori === state.katMateri;
+        const okCari = m.judul.toLowerCase().includes(state.cariMateri.toLowerCase()) || m.desc.toLowerCase().includes(state.cariMateri.toLowerCase());
+        return okKat && okCari;
+      });
+
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="relative flex-1 max-w-md">
+              <input type="text" value="${state.cariMateri}" oninput="state.cariMateri=this.value; render();"
+                placeholder="Cari slide, panduan prompt, atau lembar kerja..."
+                class="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${katList.map(k => `
+                <button onclick="state.katMateri='${k}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                  state.katMateri === k ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }">${k}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${hasil.map(m => `
+              <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">${m.kategori}</span>
+                    <span class="text-xs font-semibold text-slate-400">P${m.p} • ${m.ukuran}</span>
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${m.judul}</h3>
+                  <p class="text-[11px] text-slate-400 mt-1 break-words">${BRAND.dosen}</p>
+                  <p class="text-xs text-slate-500 mt-2 line-clamp-3">${m.desc}</p>
+                </div>
+                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
+                  <button onclick="bukaPreviewMateri('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Pratinjau</button>
+                  <button onclick="unduhMateriTxt('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Unduh (.txt)</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenuTugas() {
+      const mhs = getMhs();
+      return `
+        <div class="space-y-4 animate-fade-up">
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+            <h1 class="text-lg font-extrabold text-slate-900">Pengumpulan Tugas — ${infoMK.kode}</h1>
+            <p class="text-xs text-slate-500 mt-1 break-words">Evaluasi oleh <strong class="text-slate-800">${BRAND.dosen}</strong>. Setiap tugas wajib menyertakan Deklarasi &amp; Refleksi Penggunaan AI.</p>
+          </div>
+
+          ${mhs.tugas.map(t => `
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div class="space-y-2 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold ${
+                    t.status === 'Dinilai' ? 'bg-indigo-50 text-indigo-700' :
+                    t.status === 'Menunggu Penilaian' ? 'bg-emerald-50 text-emerald-700' :
+                    'bg-amber-50 text-amber-700'
+                  }">${t.status}</span>
+                  <span class="text-xs text-slate-500 font-medium">Tenggat: ${t.deadline}</span>
+                </div>
+                <h2 class="text-base font-extrabold text-slate-900">${t.judul}</h2>
+                ${t.file ? `
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+                    <p class="text-slate-700">Berkas: <strong>${t.file}</strong> <span class="text-slate-400">(${t.waktu})</span></p>
+                    ${t.refleksi ? `<p class="text-slate-600">AI Transparency Note: <em>"${t.refleksi}"</em></p>` : ''}
+                    ${t.catatanDosen ? `<p class="text-indigo-700 font-semibold pt-1">Catatan Dosen: "${t.catatanDosen}"</p>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                ${t.skor !== null ? `
+                  <div class="px-4 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
+                    <p class="text-[10px] font-bold uppercase text-indigo-600">Nilai</p>
+                    <p class="text-xl font-extrabold text-indigo-900">${t.skor}</p>
+                  </div>
+                ` : ''}
+                <button onclick="bukaModalTugas('${t.id}')" class="px-5 py-3 rounded-2xl text-xs font-bold transition ${
+                  t.status === 'Belum Dikumpulkan'
+                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }">
+                  ${t.status === 'Belum Dikumpulkan' ? 'Kumpulkan Tugas' : 'Perbarui Berkas'}
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderMenuNilai() {
+      const mhs = getMhs();
+      const n = hitungNilaiAkhir(mhs);
+      const dom = portalData.settings.domain;
+
+      const rows = [
+        { nama: 'Kehadiran', bobot: 10, skor: n.skorHadir },
+        { nama: 'Tugas & Proyek AI', bobot: 25, skor: n.skorTugas },
+        { nama: 'Ujian Tengah Semester (UTS)', bobot: 30, skor: n.skorUts },
+        { nama: 'Ujian Akhir Semester (UAS)', bobot: 35, skor: n.skorUas }
+      ];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${n.lulus ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                Status: ${n.lulus ? 'LULUS (SEMENTARA)' : 'DALAM PROSES'}
+              </span>
+              <h1 class="text-xl font-extrabold text-slate-900 mt-2">Transkrip Nilai Akhir — ${infoMK.kode}</h1>
+              <p class="text-xs text-slate-500 mt-1">${mhs.nama} (NIM: ${mhs.nim}) • ${mhs.kelas} • ${infoMK.sks} SKS</p>
+              <button onclick="unduhTranskrip()" class="mt-4 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Unduh Transkrip (.txt)
+              </button>
+            </div>
+            <div class="flex items-center gap-4 bg-gradient-to-br from-indigo-600 to-violet-600 text-white px-7 py-5 rounded-3xl shadow-lg shadow-indigo-600/20 shrink-0">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Nilai Akhir</p>
+                <p class="text-3xl font-extrabold">${n.angka}</p>
+              </div>
+              <div class="w-px h-10 bg-white/25"></div>
+              <div class="text-center">
+                <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Huruf</p>
+                <p class="text-3xl font-extrabold text-amber-300">${n.huruf}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-6 py-4">Komponen Penilaian</th>
+                    <th class="px-6 py-4">Bobot</th>
+                    <th class="px-6 py-4">Skor</th>
+                    <th class="px-6 py-4 text-right">Kontribusi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="px-6 py-4 font-bold text-slate-900">${r.nama}</td>
+                      <td class="px-6 py-4 font-semibold text-indigo-600">${r.bobot}%</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">${r.skor}</td>
+                      <td class="px-6 py-4 text-right font-extrabold text-slate-900">${(r.skor * r.bobot / 100).toFixed(1)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-6 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                <div class="text-[11px]">
+                  <p class="font-extrabold">Stempel Digital Terverifikasi</p>
+                  <p class="font-mono">${BRAND.nama} • ${dom}</p>
+                </div>
+              </div>
+              <div class="sm:text-right max-w-sm">
+                <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Disahkan oleh Dosen Pengampu</p>
+                <p class="text-sm font-extrabold text-slate-900 mt-2 break-words">${BRAND.dosen}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenuUjian() {
+      const mhs = getMhs();
+      const list = [portalData.ujian.uts, portalData.ujian.uas];
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-up">
+          ${list.map(u => {
+            const st = mhs.ujian[u.id];
+            return `
+              <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold ${u.id === 'uas' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'}">
+                      ${u.singkat} • ${u.durasiMenit} Menit
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${u.terbuka ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                        ${u.terbuka ? 'Sesi Dibuka' : 'Sesi Dikunci'}
+                      </span>
+                      <span class="px-3 py-1 rounded-full text-[11px] font-bold ${st.status === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}">
+                        ${st.status === 'Selesai' ? `✓ Skor: ${st.skor}` : '● Belum Dikerjakan'}
+                      </span>
+                    </div>
+                  </div>
+                  <h2 class="text-lg font-extrabold text-slate-900">${u.jenis}</h2>
+                  <p class="text-xs text-slate-500 mt-1.5">${u.topik}</p>
+                  <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 space-y-1.5">
+                    <p>• Format: <strong>${u.soal.length} Soal Pilihan Ganda</strong> (Skor otomatis 0–100)</p>
+                    <p class="break-words">• Dosen Penguji: <strong class="text-slate-800">${BRAND.dosen}</strong></p>
+                  </div>
+                </div>
+                <button onclick="mulaiUjian('${u.id}')" ${!u.terbuka ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-2xl text-xs font-extrabold transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                  u.id === 'uas'
+                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
+                    : 'bg-slate-900 hover:bg-slate-800 text-white'
+                }">
+                  ${!u.terbuka ? `Sesi ${u.singkat} Dikunci oleh Dosen` : (st.status === 'Selesai' ? `Kerjakan Ulang ${u.singkat} (Simulasi)` : `Mulai Kerjakan ${u.singkat} →`)}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. RENDER 6 MODUL PANEL KHUSUS DOSEN (ADMIN PANEL)
+    // =========================================================================
+    function renderAdminRingkasan() {
+      const mhsList = Object.values(portalData.students);
+      const totalMhs = mhsList.length;
+      const rataHadir = Math.round(mhsList.reduce((acc, m) => acc + hitungKehadiran(m).persen, 0) / totalMhs);
+      const rataNilai = (mhsList.reduce((acc, m) => acc + hitungNilaiAkhir(m).angka, 0) / totalMhs).toFixed(1);
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- KPI Bento Dosen -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Mahasiswa Terdaftar</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${totalMhs} <span class="text-xs font-semibold text-indigo-600">Kelas A</span></p>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Rata-rata Kehadiran</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${rataHadir}%</p>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Rata-rata Nilai Akhir</p>
+              <p class="text-2xl font-extrabold text-indigo-600 mt-1">${rataNilai}</p>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Modul Materi Aktif</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${portalData.materi.length} <span class="text-xs font-semibold text-slate-500">Berkas</span></p>
+            </div>
+          </div>
+
+          <!-- Form Kontrol Sesi Kuliah -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <div class="mb-5">
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Kontrol Sesi Real-Time</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Pertemuan Aktif, Kode Presensi &amp; Pengumuman</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Perubahan yang Anda simpan di sini langsung tampil pada Dashboard seluruh mahasiswa.</p>
+            </div>
+
+            <form onsubmit="simpanKontrolSesi(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Pertemuan Berjalan (P1 – P16)</label>
+                  <select id="adm-pertemuan" class="w-full px-4 py-3 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${rpsList.map(r => `
+                      <option value="${r.p}" ${pAktif === r.p ? 'selected' : ''}>Pertemuan ${r.p} — ${r.topik}</option>
+                    `).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Presensi Hari Ini</label>
+                  <input id="adm-kode-presensi" type="text" required value="${portalData.settings.kodePresensi}"
+                    class="w-full px-4 py-3 text-sm font-mono font-bold uppercase bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Banner Pengumuman Kelas</label>
+                <textarea id="adm-pengumuman" rows="3" class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">${portalData.settings.pengumuman}</textarea>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  Simpan Perubahan Sesi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminAbsensi() {
+      const mhsList = Object.values(portalData.students);
+      const pAktif = Number(portalData.settings.pertemuanAktif) || 9;
+      const sesiDitampilkan = Array.from({ length: Math.max(9, pAktif) }, (_, i) => i + 1);
+
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg font-extrabold text-slate-900">Rekap &amp; Matriks Absensi Mahasiswa</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Klik badge status pada sel tabel untuk mengubah status kehadiran secara langsung (<strong>Hadir → Izin → Alpha → Belum Absen</strong>).</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0">Kode Aktif: ${portalData.settings.kodePresensi}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3.5 sticky left-0 bg-slate-50 z-10">Mahasiswa</th>
+                    ${sesiDitampilkan.map(p => `<th class="px-3 py-3.5 text-center">P${p}</th>`).join('')}
+                    <th class="px-4 py-3.5 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${mhsList.map(m => {
+                    const keh = hitungKehadiran(m);
+                    return `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3.5 sticky left-0 bg-white z-10">
+                          <p class="font-extrabold text-slate-900">${m.nama}</p>
+                          <p class="text-[11px] font-mono text-slate-500">${m.nim}</p>
+                        </td>
+                        ${sesiDitampilkan.map(p => {
+                          const st = m.absensi[p] || 'Belum Absen';
+                          const cls = st === 'Hadir' ? 'bg-emerald-100 text-emerald-800' :
+                                      st === 'Izin' ? 'bg-amber-100 text-amber-800' :
+                                      st === 'Alpha' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-500';
+                          const labelSingkat = st === 'Belum Absen' ? '-' : st;
+                          return `
+                            <td class="px-2 py-3 text-center">
+                              <button onclick="cycleStatusAbsensi('${m.nim}', ${p})" title="Klik untuk ubah status"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition hover:scale-105 ${cls}">
+                                ${labelSingkat}
+                              </button>
+                            </td>
+                          `;
+                        }).join('')}
+                        <td class="px-4 py-3.5 text-right font-extrabold text-indigo-700">${keh.persen}%</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminMateri() {
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Form Tambah Materi -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <h1 class="text-lg font-extrabold text-slate-900">Tambah Materi Perkuliahan Baru</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Materi yang ditambahkan otomatis muncul di portal mahasiswa dan dapat diunduh sebagai file <strong>.TXT</strong> resmi.</p>
+
+            <form onsubmit="tambahMateriDosen(event)" class="mt-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Pertemuan</label>
+                  <select id="adm-mat-p" class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl">
+                    ${rpsList.map(r => `<option value="${r.p}" ${r.p === 9 ? 'selected' : ''}>Pertemuan ${r.p}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Kategori Materi</label>
+                  <select id="adm-mat-kat" class="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-2xl">
+                    <option value="Slide Kuliah">Slide Kuliah</option>
+                    <option value="Panduan Prompt">Panduan Prompt</option>
+                    <option value="Lembar Kerja">Lembar Kerja</option>
+                    <option value="Rubrik & Etika">Rubrik &amp; Etika</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Judul Materi</label>
+                  <input id="adm-mat-judul" type="text" required placeholder="Contoh: P9 — Rubrik Audit AI.pdf"
+                    class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Ringkasan / Isi Materi (Akan disertakan pada berkas unduhan)</label>
+                <textarea id="adm-mat-desc" rows="3" required placeholder="Tuliskan deskripsi, ringkasan pembelajaran, atau instruksi praktik AI..."
+                  class="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-1.5">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  Publikasikan Materi
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Daftar Materi Aktif -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100">
+              <h2 class="text-sm font-extrabold text-slate-900">Daftar Materi Terpublikasi (${portalData.materi.length})</h2>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${portalData.materi.map(m => `
+                <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${m.kategori}</span>
+                      <span class="text-[11px] text-slate-400">Pertemuan ${m.p}</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-900">${m.judul}</p>
+                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${m.desc}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="unduhMateriTxt('${m.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Tes Unduh</button>
+                    <button onclick="hapusMateriDosen('${m.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminUjian() {
+      const jenis = state.adminUjianTab;
+      const u = portalData.ujian[jenis];
+      const hurufOpsi = ['A', 'B', 'C', 'D'];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Header & Tab UTS / UAS -->
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+              <button onclick="state.adminUjianTab='uts'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
+                jenis === 'uts' ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }">Kelola UTS (${portalData.ujian.uts.soal.length} Soal)</button>
+              <button onclick="state.adminUjianTab='uas'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
+                jenis === 'uas' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }">Kelola UAS (${portalData.ujian.uas.soal.length} Soal)</button>
+            </div>
+
+            <button onclick="toggleKunciUjian('${jenis}')" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold transition inline-flex items-center gap-2 ${
+              u.terbuka ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100' : 'bg-rose-600 text-white hover:bg-rose-700'
+            }">
+              <i data-lucide="${u.terbuka ? 'unlock' : 'lock'}" class="w-4 h-4"></i>
+              ${u.terbuka ? `Status ${u.singkat}: TERBUKA (Klik untuk Kunci)` : `Status ${u.singkat}: DIKUNCI (Klik untuk Buka)`}
+            </button>
+          </div>
+
+          <!-- Form Tambah Soal Baru -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <h2 class="text-base font-extrabold text-slate-900">Tambah Soal Pilihan Ganda Baru ke ${u.singkat}</h2>
+            <form onsubmit="tambahSoalUjianDosen(event)" class="mt-4 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Pertanyaan Soal (Bahasa Inggris / Indonesia)</label>
+                <textarea id="adm-soal-tanya" rows="2" required placeholder="Tuliskan pertanyaan ujian di sini..."
+                  class="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="adm-soal-a" type="text" required placeholder="Opsi A" class="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                <input id="adm-soal-b" type="text" required placeholder="Opsi B" class="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                <input id="adm-soal-c" type="text" required placeholder="Opsi C" class="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                <input id="adm-soal-d" type="text" required placeholder="Opsi D" class="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <label class="text-xs font-bold text-slate-700">Kunci Jawaban Benar:</label>
+                  <select id="adm-soal-kunci" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+                    <option value="0">Opsi A</option>
+                    <option value="1">Opsi B</option>
+                    <option value="2">Opsi C</option>
+                    <option value="3">Opsi D</option>
+                  </select>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
+                  + Tambahkan ke Bank Soal ${u.singkat}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Daftar Soal Aktif -->
+          <div class="space-y-3">
+            ${u.soal.map((s, idx) => `
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="space-y-2 text-xs">
+                  <p class="font-extrabold text-slate-900 text-sm">${idx + 1}. ${s.pertanyaan}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600">
+                    ${s.opsi.map((op, oIdx) => `
+                      <p class="${oIdx === s.kunciIndex ? 'text-emerald-700 font-bold' : ''}">
+                        ${hurufOpsi[oIdx]}. ${op} ${oIdx === s.kunciIndex ? '✓' : ''}
+                      </p>
+                    `).join('')}
+                  </div>
+                </div>
+                <button onclick="hapusSoalUjianDosen('${jenis}', ${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 self-end sm:self-start">
+                  Hapus
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminNilai() {
+      const mhsList = Object.values(portalData.students);
+
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-lg font-extrabold text-slate-900">Buku Nilai &amp; Ekspor Excel (.CSV)</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Ubah nilai Tugas, UTS, atau UAS secara langsung pada kolom input. Nilai Akhir &amp; Grade dihitung otomatis (10% Hadir, 25% Tugas, 30% UTS, 35% UAS).</p>
+            </div>
+            <button onclick="eksporNilaiExcelCSV()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 transition inline-flex items-center gap-2 shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              Ekspor Rekap Nilai ke Excel (.CSV)
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-4">NIM &amp; Nama Mahasiswa</th>
+                    <th class="px-4 py-4 text-center">Hadir (10%)</th>
+                    <th class="px-4 py-4 text-center">Tugas (25%)</th>
+                    <th class="px-4 py-4 text-center">UTS (30%)</th>
+                    <th class="px-4 py-4 text-center">UAS (35%)</th>
+                    <th class="px-4 py-4 text-center">Nilai Akhir</th>
+                    <th class="px-5 py-4 text-right">Grade</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${mhsList.map(m => {
+                    const n = hitungNilaiAkhir(m);
+                    return `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-4">
+                          <p class="font-extrabold text-slate-900">${m.nama}</p>
+                          <p class="text-[11px] font-mono text-slate-500">${m.nim}</p>
+                        </td>
+                        <td class="px-4 py-4 text-center font-bold text-emerald-700">${n.skorHadir}%</td>
+                        <td class="px-4 py-4 text-center">
+                          <input type="number" min="0" max="100" value="${n.skorTugas}"
+                            onchange="updateNilaiManual('${m.nim}', 'tugas', this.value)"
+                            class="w-16 px-2 py-1.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+                        </td>
+                        <td class="px-4 py-4 text-center">
+                          <input type="number" min="0" max="100" value="${n.skorUts}"
+                            onchange="updateNilaiManual('${m.nim}', 'uts', this.value)"
+                            class="w-16 px-2 py-1.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+                        </td>
+                        <td class="px-4 py-4 text-center">
+                          <input type="number" min="0" max="100" value="${n.skorUas}"
+                            onchange="updateNilaiManual('${m.nim}', 'uas', this.value)"
+                            class="w-16 px-2 py-1.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+                        </td>
+                        <td class="px-4 py-4 text-center font-extrabold text-sm text-slate-900">${n.angka}</td>
+                        <td class="px-5 py-4 text-right">
+                          <span class="inline-block px-3 py-1 rounded-xl font-extrabold text-xs bg-indigo-600 text-white">${n.huruf}</span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminPengaturan() {
+      const dom = portalData.settings.domain;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Pilihan Subdomain Resmi -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+            <div>
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Identitas Subdomain &amp; Deployment</span>
+              <h1 class="text-lg font-extrabold text-slate-900 mt-2">Pengaturan Subdomain Aktif</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Pilih ejaan subdomain yang sesuai dengan DNS domain utama Anda. Perubahan langsung memperbarui seluruh badge, transkrip, dan file unduhan.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" onclick="simpanPengaturanDomain('edu.dedibabe.my.id')"
+                class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
+                  dom === 'edu.dedibabe.my.id' ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }">
+                <div>
+                  <p class="text-sm font-mono font-extrabold text-slate-900">edu.dedibabe.my.id</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Opsi 1 (dedibabe)</p>
+                </div>
+                ${dom === 'edu.dedibabe.my.id' ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">Aktif</span>' : ''}
+              </button>
+
+              <button type="button" onclick="simpanPengaturanDomain('edu.dedibae.my.id')"
+                class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
+                  dom === 'edu.dedibae.my.id' ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }">
+                <div>
+                  <p class="text-sm font-mono font-extrabold text-slate-900">edu.dedibae.my.id</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Opsi 2 (dedibae)</p>
+                </div>
+                ${dom === 'edu.dedibae.my.id' ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">Aktif</span>' : ''}
+              </button>
+            </div>
+
+            <form onsubmit="event.preventDefault(); simpanPengaturanDomain(document.getElementById('adm-custom-domain').value);" class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <input id="adm-custom-domain" type="text" value="${dom}" placeholder="Masukkan subdomain kustom..."
+                class="flex-1 px-4 py-2.5 text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                Terapkan Subdomain
+              </button>
+            </form>
+          </div>
+
+          <!-- Status Database & Reset Data -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Status Penyimpanan: ${storageMode}
+              </div>
+              <h2 class="text-base font-extrabold text-slate-900 mt-2">Reset Data Demo ke Kondisi Awal</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Gunakan tombol ini jika Anda ingin mengulang simulasi demo dari awal setelah pengujian.</p>
+            </div>
+            <button onclick="resetDataDemo()" class="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition shrink-0">
+              Reset Data Demo
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. RENDER SHELL UTAMA (MAHASISWA & DOSEN)
+    // =========================================================================
+    function renderShell() {
+      const isAdmin = state.halaman === 'admin';
+      const mhs = getMhs();
+      const dom = portalData.settings.domain;
+
+      const navMhs = [
+        { id: 'dashboard', label: 'Dashboard Bento', icon: 'layout-grid' },
+        { id: 'rps', label: 'Jadwal & RPS', icon: 'calendar-days' },
+        { id: 'presensi', label: 'Presensi', icon: 'check-circle-2' },
+        { id: 'materi', label: 'Materi Kuliah', icon: 'book-open' },
+        { id: 'tugas', label: 'Tugas', icon: 'file-text' },
+        { id: 'nilai', label: 'Nilai Akhir', icon: 'bar-chart-3' },
+        { id: 'ujian', label: 'Portal Ujian (UTS/UAS)', icon: 'clock' }
+      ];
+
+      const navDosen = [
+        { id: 'ringkasan', label: 'Ringkasan & Kontrol Sesi', icon: 'sliders-horizontal' },
+        { id: 'absensi', label: 'Rekap & Matriks Absensi', icon: 'users' },
+        { id: 'materi', label: 'Kelola Materi Kuliah', icon: 'folder-plus' },
+        { id: 'ujian', label: 'Bank Soal & UTS/UAS', icon: 'file-question' },
+        { id: 'nilai', label: 'Buku Nilai & Ekspor Excel', icon: 'file-spreadsheet' },
+        { id: 'pengaturan', label: 'Subdomain & Database', icon: 'globe' }
+      ];
+
+      let konten = '';
+      if (!isAdmin) {
+        if (state.menuMhs === 'dashboard') konten = renderDashboardBento();
+        else if (state.menuMhs === 'rps') konten = renderMenuRps();
+        else if (state.menuMhs === 'presensi') konten = renderMenuPresensi();
+        else if (state.menuMhs === 'materi') konten = renderMenuMateri();
+        else if (state.menuMhs === 'tugas') konten = renderMenuTugas();
+        else if (state.menuMhs === 'nilai') konten = renderMenuNilai();
+        else if (state.menuMhs === 'ujian') konten = renderMenuUjian();
+      } else {
+        if (state.menuDosen === 'ringkasan') konten = renderAdminRingkasan();
+        else if (state.menuDosen === 'absensi') konten = renderAdminAbsensi();
+        else if (state.menuDosen === 'materi') konten = renderAdminMateri();
+        else if (state.menuDosen === 'ujian') konten = renderAdminUjian();
+        else if (state.menuDosen === 'nilai') konten = renderAdminNilai();
+        else if (state.menuDosen === 'pengaturan') konten = renderAdminPengaturan();
+      }
+
+      const activeNav = isAdmin ? navDosen : navMhs;
+      const activeId = isAdmin ? state.menuDosen : state.menuMhs;
+
+      const sidebarContent = `
+        <div class="p-5 border-b border-slate-200/80 space-y-3.5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl ${isAdmin ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-600 to-violet-600'} text-white flex items-center justify-center shadow-md shrink-0">
+              <i data-lucide="${isAdmin ? 'shield-check' : 'graduation-cap'}" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${BRAND.nama}</p>
+              <p class="text-[11px] font-mono font-semibold text-indigo-600 truncate">${dom}</p>
+            </div>
+          </div>
+
+          <!-- Switch Cepat Mode Dosen / Pratinjau Mahasiswa -->
+          <div class="p-2 rounded-2xl bg-slate-100 border border-slate-200/80 grid grid-cols-2 gap-1">
+            <button onclick="switchKeModeMahasiswa()" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${
+              !isAdmin ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }">Mahasiswa</button>
+            <button onclick="switchKeModeDosen()" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${
+              isAdmin ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }">Panel Dosen</button>
+          </div>
+
+          ${!isAdmin ? `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ruang Kelas Hub</p>
+              ${hubKelas.map(k => `
+                <div class="flex items-center justify-between gap-2 text-[11px] ${k.status === 'Aktif' ? 'text-indigo-700 font-bold' : 'text-slate-400'}">
+                  <span class="truncate">${k.kode}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${k.status === 'Aktif' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200/70 text-slate-500'}">${k.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto">
+          ${activeNav.map(item => `
+            <button onclick="${isAdmin ? `gantiMenuDosen('${item.id}')` : `gantiMenuMhs('${item.id}')`}"
+              class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition ${
+                activeId === item.id
+                  ? (isAdmin ? 'bg-slate-900 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20')
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }">
+              <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+              <span>${item.label}</span>
+            </button>
+          `).join('')}
+        </nav>
+
+        <div class="p-4 border-t border-slate-200/80 space-y-2">
+          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/70 flex items-center gap-2 text-[10px] font-bold text-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="truncate">${storageMode}</span>
+          </div>
+          <button onclick="logout()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            Halaman Login
+          </button>
+        </div>
+      `;
+
+      return `
+        <div class="flex-1 flex min-h-screen">
+          <!-- Sidebar Desktop -->
+          <aside class="hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200/80 sticky top-0 h-screen shrink-0">
+            ${sidebarContent}
+          </aside>
+
+          <!-- Drawer Mobile -->
+          ${state.sidebarMobile ? `
+            <div class="fixed inset-0 z-50 lg:hidden flex">
+              <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="state.sidebarMobile=false; render();"></div>
+              <aside class="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10">
+                ${sidebarContent}
+              </aside>
+            </div>
+          ` : ''}
+
+          <!-- Area Utama -->
+          <div class="flex-1 flex flex-col min-w-0">
+            <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <button onclick="state.sidebarMobile=true; render();" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
+                  <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0">
+                  ${isAdmin ? `
+                    <p class="text-xs font-extrabold text-slate-900 truncate">Panel Khusus Dosen <span class="text-indigo-600">• ${infoMK.kode}</span></p>
+                    <p class="text-[11px] text-slate-500 truncate">${BRAND.dosen}</p>
+                  ` : `
+                    <p class="text-xs font-extrabold text-slate-900 truncate">${mhs.nama} <span class="text-indigo-600 font-mono">(${mhs.nim})</span></p>
+                    <p class="text-[11px] text-slate-500 truncate">${infoMK.kode} — ${infoMK.nama}</p>
+                  `}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                ${!isAdmin ? `
+                  <select onchange="switchAkunMhs(this.value)" title="Ganti Akun Mahasiswa Demo"
+                    class="text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 rounded-xl px-3 py-2 border border-slate-200 focus:outline-none">
+                    ${Object.values(portalData.students).map(s => `
+                      <option value="${s.nim}" ${state.nimAktif === s.nim ? 'selected' : ''}>${s.nama.split(' ')[0]} (${s.nim})</option>
+                    `).join('')}
+                  </select>
+                ` : `
+                  <button onclick="switchKeModeMahasiswa()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition">
+                    Pratinjau Sisi Mahasiswa
+                  </button>
+                `}
+                <button onclick="logout()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                  Keluar
+                </button>
+              </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
+              ${konten}
+            </main>
+
+            <footer class="border-t border-slate-200/80 bg-white px-4 sm:px-8 py-4 text-center text-[11px] text-slate-500">
+              © 2026 ${BRAND.nama} • <span class="font-mono font-semibold text-indigo-600">${dom}</span> — Portal Perkuliahan ${BRAND.dosen}
+            </footer>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. EXPOSE FUNGSI KE GLOBAL WINDOW & INISIALISASI
+    // =========================================================================
+    Object.assign(window, {
+      render,
+      tutupModal,
+      salinPrompt,
+      quickFillMhs,
+      prosesLoginMahasiswa,
+      prosesLoginDosen,
+      switchKeModeDosen,
+      switchKeModeMahasiswa,
+      logout,
+      switchAkunMhs,
+      gantiMenuMhs,
+      gantiMenuDosen,
+      submitPresensiMahasiswa,
+      bukaPreviewMateri,
+      unduhMateriTxt,
+      bukaModalTugas,
+      updateLabelFile,
+      prosesKumpulTugas,
+      unduhTranskrip,
+      mulaiUjian,
+      pilihJawabanPG,
+      finalisasiUjian,
+      renderModalUjian,
+      simpanKontrolSesi,
+      cycleStatusAbsensi,
+      tambahMateriDosen,
+      hapusMateriDosen,
+      toggleKunciUjian,
+      tambahSoalUjianDosen,
+      hapusSoalUjianDosen,
+      updateNilaiManual,
+      eksporNilaiExcelCSV,
+      simpanPengaturanDomain,
+      resetDataDemo
+    });
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!root) return;
+      if (state.halaman === 'login') root.innerHTML = renderLogin();
+      else root.innerHTML = renderShell();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.onload = function () {
+      render();
+      initCloudStorage();
+    };
+  </script>
+</body>
+</html>
