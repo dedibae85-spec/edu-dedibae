@@ -62,7 +62,7 @@
           <h3 id="modal-materi-judul" class="text-base font-extrabold text-slate-900 leading-snug">Judul Materi</h3>
           <p id="modal-materi-author" class="text-[11px] text-slate-500 mt-1 break-words"></p>
         </div>
-        <button onclick="tutupModal('modal-materi')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
+        <button type="button" onclick="tutupModal('modal-materi')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -73,8 +73,8 @@
           <ul id="modal-materi-poin" class="list-disc list-inside text-xs text-slate-600 space-y-1.5"></ul>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button onclick="tutupModal('modal-materi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Tutup</button>
-          <button id="modal-materi-btn-unduh" class="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-1.5">
+          <button type="button" onclick="tutupModal('modal-materi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Tutup</button>
+          <button type="button" id="modal-materi-btn-unduh" class="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-md shadow-indigo-600/20 transition inline-flex items-center gap-1.5">
             <i data-lucide="download" class="w-4 h-4"></i>
             Unduh Materi (.txt)
           </button>
@@ -94,7 +94,7 @@
           <h3 id="modal-tugas-judul" class="text-base font-extrabold text-slate-900 leading-snug">Judul Tugas</h3>
           <p id="modal-tugas-deadline" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button onclick="tutupModal('modal-tugas')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
+        <button type="button" onclick="tutupModal('modal-tugas')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -150,8 +150,8 @@
           </div>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button onclick="tutupModal('modal-konfirmasi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Batal</button>
-          <button id="modal-konf-ya" class="px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-2xl shadow-md shadow-rose-600/20 transition">Ya, Lanjutkan</button>
+          <button type="button" onclick="tutupModal('modal-konfirmasi')" class="px-4 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Batal</button>
+          <button type="button" id="modal-konf-ya" class="px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-2xl shadow-md shadow-rose-600/20 transition">Ya, Lanjutkan</button>
         </div>
       </div>
     </div>
@@ -540,7 +540,7 @@
     let auth = null;
     let currentUser = null;
     let docRef = null;
-    let storageMode = 'Penyimpanan Lokal'; // 'Cloud Firestore Aktif' | 'Penyimpanan Lokal'
+    let storageMode = 'Penyimpanan Lokal';
 
     const session = {
       isAdminAuthenticated: false,
@@ -703,7 +703,6 @@
       const skorUts = mhs.ujian.uts.skor !== null ? Number(mhs.ujian.uts.skor) : 0;
       const skorUas = mhs.ujian.uas.skor !== null ? Number(mhs.ujian.uas.skor) : 0;
 
-      // Bobot: Kehadiran 10%, Tugas 25%, UTS 30%, UAS 35%
       const angka = Number(((skorHadir * 0.10) + (skorTugas * 0.25) + (skorUts * 0.30) + (skorUas * 0.35)).toFixed(1));
 
       let huruf = 'E';
@@ -789,6 +788,22 @@
     // =========================================================================
     // 5. AKSI LOGIN TERPISAH, KEAMANAN SESI & PRATINJAU DOSEN
     // =========================================================================
+    function pilihTabLogin(tab) {
+      state.loginTab = tab;
+      render();
+      if (tab === 'dosen') {
+        setTimeout(() => {
+          const el = document.getElementById('login-pin-dosen');
+          if (el) el.focus();
+        }, 40);
+      } else {
+        setTimeout(() => {
+          const el = document.getElementById('login-nim');
+          if (el) el.focus();
+        }, 40);
+      }
+    }
+
     function prosesLoginMahasiswa(e) {
       e.preventDefault();
       const nim = document.getElementById('login-nim').value.trim();
@@ -1149,10 +1164,10 @@
             </div>
 
             <div class="flex items-center justify-center gap-2.5 pt-2">
-              <button onclick="tutupModal('modal-ujian'); gantiMenuMhs('nilai');" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
+              <button type="button" onclick="tutupModal('modal-ujian'); gantiMenuMhs('nilai');" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
                 Lihat Update Nilai Akhir →
               </button>
-              <button onclick="tutupModal('modal-ujian')" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
+              <button type="button" onclick="tutupModal('modal-ujian')" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
             </div>
           </div>
         `;
@@ -1179,7 +1194,7 @@
               <p class="text-[10px] uppercase font-bold text-slate-400">Sisa Waktu</p>
               <p id="exam-countdown" class="text-base font-mono font-extrabold text-amber-400">${m}:${s}</p>
             </div>
-            <button onclick="tutupModal('modal-ujian')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <button type="button" onclick="tutupModal('modal-ujian')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition">
               <i data-lucide="x" class="w-5 h-5"></i>
             </button>
           </div>
@@ -1193,7 +1208,7 @@
                 const isi = state.jawabanUjian[idx] !== undefined;
                 const aktif = idx === state.soalIdx;
                 return `
-                  <button onclick="state.soalIdx=${idx}; state.konfirmasiUjian=false; renderModalUjian();"
+                  <button type="button" onclick="state.soalIdx=${idx}; state.konfirmasiUjian=false; renderModalUjian();"
                     class="py-2.5 rounded-2xl text-xs font-bold border transition ${
                       aktif ? 'bg-indigo-600 text-white border-indigo-600 shadow' :
                       isi ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
@@ -1210,8 +1225,8 @@
                 <h4 class="text-base font-extrabold text-slate-900">Selesaikan &amp; Kumpulkan ${u.singkat}?</h4>
                 <p class="text-xs text-slate-700 leading-relaxed">Skor akan langsung dihitung (0–100) dan tersimpan permanen ke Buku Nilai Dosen serta Transkrip Mahasiswa.</p>
                 <div class="flex items-center gap-2">
-                  <button onclick="finalisasiUjian()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">Ya, Kumpulkan Sekarang</button>
-                  <button onclick="state.konfirmasiUjian=false; renderModalUjian();" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Periksa Kembali</button>
+                  <button type="button" onclick="finalisasiUjian()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">Ya, Kumpulkan Sekarang</button>
+                  <button type="button" onclick="state.konfirmasiUjian=false; renderModalUjian();" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Periksa Kembali</button>
                 </div>
               </div>
             ` : `
@@ -1237,11 +1252,11 @@
               </div>
 
               <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                <button onclick="state.soalIdx=${Math.max(0, state.soalIdx - 1)}; renderModalUjian();" ${state.soalIdx === 0 ? 'disabled' : ''}
+                <button type="button" onclick="state.soalIdx=${Math.max(0, state.soalIdx - 1)}; renderModalUjian();" ${state.soalIdx === 0 ? 'disabled' : ''}
                   class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition">← Sebelumnya</button>
                 ${state.soalIdx < u.soal.length - 1
-                  ? `<button onclick="state.soalIdx=${state.soalIdx + 1}; renderModalUjian();" class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Soal Berikutnya →</button>`
-                  : `<button onclick="state.konfirmasiUjian=true; renderModalUjian();" class="px-6 py-2.5 rounded-2xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md transition">Selesai Ujian</button>`
+                  ? `<button type="button" onclick="state.soalIdx=${state.soalIdx + 1}; renderModalUjian();" class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Soal Berikutnya →</button>`
+                  : `<button type="button" onclick="state.konfirmasiUjian=true; renderModalUjian();" class="px-6 py-2.5 rounded-2xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md transition">Selesai Ujian</button>`
                 }
               </div>
             `}
@@ -1552,7 +1567,7 @@
     }
 
     // =========================================================================
-    // 9. RENDER HALAMAN LOGIN PRODUKSI (TANPA TOMBOL DEMO TERBUKA)
+    // 9. RENDER HALAMAN LOGIN PRODUKSI
     // =========================================================================
     function renderLogin() {
       const dom = portalData.settings.domain;
@@ -1594,15 +1609,15 @@
               <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
                 <!-- Tab Switcher Login Mahasiswa vs Login Dosen -->
                 <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/70 mb-6">
-                  <button type="button" onclick="state.loginTab='mahasiswa'; render();"
-                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                  <button type="button" onclick="pilihTabLogin('mahasiswa')"
+                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
                       isMhs ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
                     <span>Login Mahasiswa</span>
                   </button>
-                  <button type="button" onclick="state.loginTab='dosen'; render();"
-                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                  <button type="button" onclick="pilihTabLogin('dosen')"
+                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
                       !isMhs ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }">
                     <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1719,13 +1734,13 @@
                 </div>
               </div>
               <div class="mt-6 flex flex-wrap gap-2.5">
-                <button onclick="gantiMenuMhs('presensi')" class="px-5 py-3 rounded-2xl text-xs font-extrabold transition shadow inline-flex items-center gap-1.5 ${
+                <button type="button" onclick="gantiMenuMhs('presensi')" class="px-5 py-3 rounded-2xl text-xs font-extrabold transition shadow inline-flex items-center gap-1.5 ${
                   keh.pAktifDone ? 'bg-emerald-400 text-slate-950' : 'bg-white text-indigo-700 hover:bg-indigo-50'
                 }">
                   <i data-lucide="${keh.pAktifDone ? 'check-circle-2' : 'scan-line'}" class="w-4 h-4"></i>
                   ${keh.pAktifDone ? `Presensi P${pAktif} Tercatat` : `Isi Presensi P${pAktif} Sekarang`}
                 </button>
-                <button onclick="gantiMenuMhs('materi')" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5">
+                <button type="button" onclick="gantiMenuMhs('materi')" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5">
                   <i data-lucide="book-open" class="w-4 h-4"></i>
                   Buka Materi Kuliah
                 </button>
@@ -1754,7 +1769,7 @@
                   <p class="text-[11px] text-slate-500">Izin: ${keh.izin} • Alpha: ${keh.alpha}</p>
                 </div>
               </div>
-              <button onclick="gantiMenuMhs('presensi')" class="w-full py-2.5 rounded-2xl text-xs font-bold transition ${
+              <button type="button" onclick="gantiMenuMhs('presensi')" class="w-full py-2.5 rounded-2xl text-xs font-bold transition ${
                 keh.pAktifDone ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
               }">
                 ${keh.pAktifDone ? 'Lihat Riwayat Presensi →' : `Isi Presensi P${pAktif} Sekarang`}
@@ -1776,7 +1791,7 @@
 
                 <div class="flex flex-wrap gap-1.5 mb-3">
                   ${Object.entries(promptTemplates).map(([k, v]) => `
-                    <button onclick="state.promptTab='${k}'; render();" class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                    <button type="button" onclick="state.promptTab='${k}'; render();" class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
                       state.promptTab === k ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }">${v.label}</button>
                   `).join('')}
@@ -1790,7 +1805,7 @@
 
               <div class="mt-4 flex items-center justify-between gap-2">
                 <span class="text-[11px] text-slate-400">Gunakan secara etis &amp; validasi hasil AI</span>
-                <button onclick="salinPrompt('${state.promptTab}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="salinPrompt('${state.promptTab}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5 shrink-0">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                   Salin Prompt
                 </button>
@@ -1861,8 +1876,8 @@
                 </p>
               </div>
               <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button onclick="gantiMenuMhs('tugas')" class="py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">Buka Tugas</button>
-                <button onclick="gantiMenuMhs('ujian')" class="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Portal Ujian (UTS/UAS) →</button>
+                <button type="button" onclick="gantiMenuMhs('tugas')" class="py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">Buka Tugas</button>
+                <button type="button" onclick="gantiMenuMhs('ujian')" class="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Portal Ujian (UTS/UAS) →</button>
               </div>
             </div>
           </div>
@@ -1895,7 +1910,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
               ${filters.map(f => `
-                <button onclick="state.filterRps='${f}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                <button type="button" onclick="state.filterRps='${f}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                   state.filterRps === f ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }">${f}</button>
               `).join('')}
@@ -1925,7 +1940,7 @@
                     r.computedStatus === 'Ujian' ? 'bg-amber-50 text-amber-700' :
                     r.computedStatus === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
                   }">${r.computedStatus}</span>
-                  ${r.isExam ? `<button onclick="gantiMenuMhs('ujian')" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold">Buka Ujian</button>` : ''}
+                  ${r.isExam ? `<button type="button" onclick="gantiMenuMhs('ujian')" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold">Buka Ujian</button>` : ''}
                 </div>
               </div>
             `).join('')}
@@ -2034,7 +2049,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${katList.map(k => `
-                <button onclick="state.katMateri='${k}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                <button type="button" onclick="state.katMateri='${k}'; render();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                   state.katMateri === k ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }">${k}</button>
               `).join('')}
@@ -2054,8 +2069,8 @@
                   <p class="text-xs text-slate-500 mt-2 line-clamp-3">${m.desc}</p>
                 </div>
                 <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
-                  <button onclick="bukaPreviewMateri('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Pratinjau</button>
-                  <button onclick="unduhMateriTxt('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Unduh (.txt)</button>
+                  <button type="button" onclick="bukaPreviewMateri('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Pratinjau</button>
+                  <button type="button" onclick="unduhMateriTxt('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Unduh (.txt)</button>
                 </div>
               </div>
             `).join('')}
@@ -2100,7 +2115,7 @@
                     <p class="text-xl font-extrabold text-indigo-900">${t.skor}</p>
                   </div>
                 ` : ''}
-                <button onclick="bukaModalTugas('${t.id}')" class="px-5 py-3 rounded-2xl text-xs font-bold transition ${
+                <button type="button" onclick="bukaModalTugas('${t.id}')" class="px-5 py-3 rounded-2xl text-xs font-bold transition ${
                   t.status === 'Belum Dikumpulkan'
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -2135,7 +2150,7 @@
               </span>
               <h1 class="text-xl font-extrabold text-slate-900 mt-2">Transkrip Nilai Akhir — ${infoMK.kode}</h1>
               <p class="text-xs text-slate-500 mt-1">${mhs.nama} (NIM: ${mhs.nim}) • ${mhs.kelas} • ${infoMK.sks} SKS</p>
-              <button onclick="unduhTranskrip()" class="mt-4 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <button type="button" onclick="unduhTranskrip()" class="mt-4 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center gap-2">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 Unduh Transkrip (.txt)
               </button>
@@ -2226,7 +2241,7 @@
                     <p class="break-words">• Dosen Penguji: <strong class="text-slate-800">${BRAND.dosen}</strong></p>
                   </div>
                 </div>
-                <button onclick="mulaiUjian('${u.id}')" ${!u.terbuka ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-2xl text-xs font-extrabold transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                <button type="button" onclick="mulaiUjian('${u.id}')" ${!u.terbuka ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-2xl text-xs font-extrabold transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
                   u.id === 'uas'
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
                     : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -2325,7 +2340,6 @@
 
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- Grid 2 Kolom: Tambah Satuan & Impor Massal Excel -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Form Tambah 1 Mahasiswa -->
             <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -2396,7 +2410,7 @@
                 </div>
                 <span class="text-xs font-bold text-slate-600">Total: ${Object.keys(portalData.students).length} Mahasiswa</span>
               </div>
-              <button onclick="hapusSemuaMahasiswa()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
+              <button type="button" onclick="hapusSemuaMahasiswa()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
                 Kosongkan Daftar (Hapus Sample)
               </button>
             </div>
@@ -2431,7 +2445,7 @@
                         <td class="px-5 py-3.5 text-center font-bold text-emerald-700">${keh.persen}%</td>
                         <td class="px-5 py-3.5 text-center font-extrabold text-slate-900">${n.angka} (${n.huruf})</td>
                         <td class="px-5 py-3.5 text-right">
-                          <button onclick="hapusMahasiswaSatu('${m.nim}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition">
+                          <button type="button" onclick="hapusMahasiswaSatu('${m.nim}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition">
                             Hapus
                           </button>
                         </td>
@@ -2490,7 +2504,7 @@
                           const labelSingkat = st === 'Belum Absen' ? '-' : st;
                           return `
                             <td class="px-2 py-3 text-center">
-                              <button onclick="cycleStatusAbsensi('${m.nim}', ${p})" title="Klik untuk ubah status"
+                              <button type="button" onclick="cycleStatusAbsensi('${m.nim}', ${p})" title="Klik untuk ubah status"
                                 class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition hover:scale-105 ${cls}">
                                 ${labelSingkat}
                               </button>
@@ -2569,8 +2583,8 @@
                     <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${m.desc}</p>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="unduhMateriTxt('${m.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Tes Unduh</button>
-                    <button onclick="hapusMateriDosen('${m.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
+                    <button type="button" onclick="unduhMateriTxt('${m.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Tes Unduh</button>
+                    <button type="button" onclick="hapusMateriDosen('${m.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
                   </div>
                 </div>
               `).join('')}
@@ -2589,15 +2603,15 @@
         <div class="space-y-6 animate-fade-up">
           <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-2">
-              <button onclick="state.adminUjianTab='uts'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
+              <button type="button" onclick="state.adminUjianTab='uts'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
                 jenis === 'uts' ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }">Kelola UTS (${portalData.ujian.uts.soal.length} Soal)</button>
-              <button onclick="state.adminUjianTab='uas'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
+              <button type="button" onclick="state.adminUjianTab='uas'; render();" class="px-4 py-2 rounded-2xl text-xs font-extrabold transition ${
                 jenis === 'uas' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }">Kelola UAS (${portalData.ujian.uas.soal.length} Soal)</button>
             </div>
 
-            <button onclick="toggleKunciUjian('${jenis}')" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold transition inline-flex items-center gap-2 ${
+            <button type="button" onclick="toggleKunciUjian('${jenis}')" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold transition inline-flex items-center gap-2 ${
               u.terbuka ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100' : 'bg-rose-600 text-white hover:bg-rose-700'
             }">
               <i data-lucide="${u.terbuka ? 'unlock' : 'lock'}" class="w-4 h-4"></i>
@@ -2649,7 +2663,7 @@
                     `).join('')}
                   </div>
                 </div>
-                <button onclick="hapusSoalUjianDosen('${jenis}', ${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 self-end sm:self-start">
+                <button type="button" onclick="hapusSoalUjianDosen('${jenis}', ${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 self-end sm:self-start">
                   Hapus
                 </button>
               </div>
@@ -2669,7 +2683,7 @@
               <h1 class="text-lg font-extrabold text-slate-900">Buku Nilai &amp; Ekspor Excel (.CSV)</h1>
               <p class="text-xs text-slate-500 mt-0.5">Ubah nilai Tugas, UTS, atau UAS secara langsung pada kolom input. Nilai Akhir &amp; Grade dihitung otomatis (10% Hadir, 25% Tugas, 30% UTS, 35% UAS).</p>
             </div>
-            <button onclick="eksporNilaiExcelCSV()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 transition inline-flex items-center gap-2 shrink-0">
+            <button type="button" onclick="eksporNilaiExcelCSV()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 transition inline-flex items-center gap-2 shrink-0">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
               Ekspor Rekap Nilai ke Excel (.CSV)
             </button>
@@ -2737,7 +2751,6 @@
 
       return `
         <div class="space-y-6 animate-fade-up">
-          <!-- Pengaturan Subdomain & Keamanan Akses -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
             <div>
               <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Konfigurasi Produksi</span>
@@ -2772,7 +2785,6 @@
             </form>
           </div>
 
-          <!-- Status Sinkronisasi Cloud Firebase -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -2790,13 +2802,12 @@
             </p>
           </div>
 
-          <!-- Reset Data -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-base font-extrabold text-slate-900">Reset Seluruh Data ke Pengaturan Awal</h2>
               <p class="text-xs text-slate-500 mt-0.5">Mengembalikan seluruh pengaturan, materi, soal, dan daftar mahasiswa ke kondisi awal.</p>
             </div>
-            <button onclick="resetDataDemo()" class="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition shrink-0">
+            <button type="button" onclick="resetDataDemo()" class="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition shrink-0">
               Reset Data Awal
             </button>
           </div>
@@ -2868,7 +2879,7 @@
           </div>
 
           ${isAdminView ? `
-            <button onclick="masukPratinjauMahasiswa()" class="w-full py-2.5 px-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs font-extrabold transition flex items-center justify-center gap-2">
+            <button type="button" onclick="masukPratinjauMahasiswa()" class="w-full py-2.5 px-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs font-extrabold transition flex items-center justify-center gap-2">
               <i data-lucide="eye" class="w-3.5 h-3.5"></i>
               <span>Pratinjau Sisi Mahasiswa</span>
             </button>
@@ -2887,7 +2898,7 @@
 
         <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto">
           ${activeNav.map(item => `
-            <button onclick="${isAdminView ? `gantiMenuDosen('${item.id}')` : `gantiMenuMhs('${item.id}')`}"
+            <button type="button" onclick="${isAdminView ? `gantiMenuDosen('${item.id}')` : `gantiMenuMhs('${item.id}')`}"
               class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition ${
                 activeId === item.id
                   ? (isAdminView ? 'bg-slate-900 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20')
@@ -2906,7 +2917,7 @@
               <span class="truncate">${storageMode}</span>
             </div>
           ` : ''}
-          <button onclick="logout()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
+          <button type="button" onclick="logout()" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             Keluar Portal
           </button>
@@ -2918,7 +2929,7 @@
           ${isLecturerPreview ? `
             <div class="bg-amber-400 text-slate-950 px-4 py-2 text-xs font-extrabold flex flex-wrap items-center justify-center gap-3 shadow-sm z-40">
               <span>Mode Pratinjau Dosen — Menampilkan Sisi Mahasiswa (${mhs.nama})</span>
-              <button onclick="kembaliKePanelDosen()" class="px-3 py-1 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-bold transition">
+              <button type="button" onclick="kembaliKePanelDosen()" class="px-3 py-1 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-bold transition">
                 ← Kembali ke Panel Dosen
               </button>
             </div>
@@ -2944,7 +2955,7 @@
             <div class="flex-1 flex flex-col min-w-0">
               <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                  <button onclick="state.sidebarMobile=true; render();" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
+                  <button type="button" onclick="state.sidebarMobile=true; render();" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                   </button>
                   <div class="min-w-0">
@@ -2962,7 +2973,7 @@
                   <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-mono font-bold">
                     <i data-lucide="globe" class="w-3.5 h-3.5"></i> ${dom}
                   </span>
-                  <button onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     Keluar
                   </button>
@@ -2983,12 +2994,15 @@
     }
 
     // =========================================================================
-    // 13. EXPOSE FUNGSI KE GLOBAL WINDOW & INISIALISASI
+    // 13. EXPOSE STATE & FUNGSI KE GLOBAL WINDOW + INISIALISASI
     // =========================================================================
     Object.assign(window, {
+      state,
+      session,
       render,
       tutupModal,
       salinPrompt,
+      pilihTabLogin,
       prosesLoginMahasiswa,
       prosesLoginDosen,
       masukPratinjauMahasiswa,
@@ -3041,10 +3055,16 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    window.onload = function () {
+    // Render segera tanpa menunggu resource eksternal lambat
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        render();
+        initCloudStorage();
+      });
+    } else {
       render();
       initCloudStorage();
-    };
+    }
   </script>
 </body>
 </html>
