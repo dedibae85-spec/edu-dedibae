@@ -2,7 +2,14 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="EduHub" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>Dedi EduHub — Portal Perkuliahan Multi-Kelas (edu.dedibae.my.id)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='central' text-anchor='middle' fill='%23FFFFFF' font-family='Plus Jakarta Sans, Inter, sans-serif' font-weight='800' font-size='36'%3ED%3C/text%3E%3C/svg%3E" />
   <!-- Tailwind CSS via CDN -->
@@ -39,6 +46,32 @@
       animation: fadeUp 0.24s ease-out forwards;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+    /* App-like mobile + PWA (khusus HP, desktop tidak berubah) */
+    .bottom-nav,.sheet-backdrop,.bottom-sheet,.wa-fab{display:none}
+    @media (max-width:820px){
+      body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+      body.modal-open .bottom-nav,body.modal-open .wa-fab{display:none!important}
+      .bottom-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.97);border:1px solid #e2e8f0;border-radius:22px;box-shadow:0 12px 36px rgba(49,46,129,.28);padding:8px 4px}
+      .bottom-nav button,.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;color:#64748b;font-size:10.5px;font-weight:800;padding:5px 2px;border-radius:14px;background:none;border:0;cursor:pointer;text-decoration:none;font-family:inherit}
+      .bottom-nav svg{width:20px;height:20px}
+      .bottom-nav .active{color:#4338ca;background:#eef2ff}
+      .wa-fab{position:fixed;right:16px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+      .wa-fab svg{width:27px;height:27px;fill:currentColor}
+      .sheet-backdrop{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55)}
+      .sheet-backdrop.open{display:block}
+      .bottom-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:#fff;border-radius:26px 26px 0 0;padding:12px 22px calc(26px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s ease;box-shadow:0 -16px 44px rgba(49,46,129,.35);max-height:88vh;overflow-y:auto}
+      .bottom-sheet.open{display:block;transform:translateY(0)}
+      .sheet-handle{width:46px;height:5px;border-radius:999px;background:#cbd5e1;margin:0 auto 14px;touch-action:none}
+      .bottom-sheet h3{font-size:20px;font-weight:800;color:#0f172a;margin-bottom:2px}
+      .bottom-sheet .sheet-sub{font-size:12px;color:#64748b;margin-bottom:8px}
+      .bottom-sheet .sheet-link{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 4px;border:0;border-bottom:1px solid #e2e8f0;background:none;color:#0f172a;font-weight:800;font-size:14px;text-align:left;cursor:pointer;text-decoration:none;font-family:inherit}
+      .bottom-sheet .sheet-link.active{color:#4338ca}
+      .bottom-sheet .sheet-link.danger{color:#e11d48}
+      .bottom-sheet .sheet-cta{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:14px;background:#4f46e5;color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;text-align:center}
+      #install-app{display:none}
+      .bottom-sheet .sheet-hint{font-size:11px;color:#64748b;line-height:1.55;margin-top:12px}
+    }
+
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
@@ -46,6 +79,21 @@
 
   <!-- ROOT CONTAINER APLIKASI -->
   <div id="app" class="flex-1 flex flex-col"></div>
+
+
+  <!-- Navigasi khusus HP (app-like): isi mengikuti halaman login / mahasiswa / dosen,
+       dan disembunyikan otomatis saat modal (termasuk ujian CBT) terbuka -->
+  <nav class="bottom-nav" id="mobile-bottom-nav" aria-label="Navigasi HP"></nav>
+  <a class="wa-fab" id="wa-fab" href="https://wa.me/6285255889883?text=Halo%20Pak%20Dedi%2C%20saya%20ingin%20bertanya%20tentang%20EduHub." target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp dosen"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></a>
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <div class="bottom-sheet" id="bottom-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sheet-handle" id="sheet-handle"></div>
+    <h3 id="sheet-title">Dedi EduHub</h3>
+    <p class="sheet-sub" id="sheet-sub">Portal perkuliahan multi-kelas</p>
+    <div id="sheet-links"></div>
+    <button type="button" class="sheet-cta" id="install-app">Pasang Aplikasi di HP Ini</button>
+    <p class="sheet-hint">Di iPhone: ketuk tombol Bagikan di Safari, lalu “Tambahkan ke Layar Utama”. Login, data kelas, presensi, tugas, dan ujian tetap membutuhkan koneksi internet.</p>
+  </div>
 
   <!-- MODAL 1: PRATINJAU RINGKASAN MATERI & TAUTAN ASLI -->
   <div id="modal-materi" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
@@ -3714,6 +3762,197 @@
     // Inisialisasi awal aplikasi
     render();
     initCloudStorage();
+  </script>
+
+  <script>
+    // PWA + navigasi app-like khusus HP. Logika portal tidak diubah:
+    // tombol HP mengikuti state halaman dan hilang saat modal/ujian CBT terbuka.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    (function () {
+      const nav = document.getElementById('mobile-bottom-nav');
+      const sheet = document.getElementById('bottom-sheet');
+      const backdrop = document.getElementById('sheet-backdrop');
+      const sheetLinks = document.getElementById('sheet-links');
+      const sheetTitle = document.getElementById('sheet-title');
+      const sheetSub = document.getElementById('sheet-sub');
+      const waFab = document.getElementById('wa-fab');
+      const ICONS = {
+        home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+        book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+        file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+        award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
+        menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+        layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+        users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.3M18.5 15.4c1.6.8 2.7 2.4 3 4.6"/>',
+        chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+        logout: '<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>',
+        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'
+      };
+      function icon(name) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || ICONS.menu) + '</svg>';
+      }
+      function openSheet() { sheet.classList.add('open'); backdrop.classList.add('open'); }
+      function closeSheet() { sheet.classList.remove('open'); backdrop.classList.remove('open'); sheet.style.transform = ''; }
+      backdrop.addEventListener('click', closeSheet);
+      let touchY = null;
+      const handle = document.getElementById('sheet-handle');
+      handle.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+      handle.addEventListener('touchmove', e => {
+        if (touchY === null) return;
+        const dy = e.touches[0].clientY - touchY;
+        if (dy > 0) sheet.style.transform = 'translateY(' + dy + 'px)';
+      }, { passive: true });
+      handle.addEventListener('touchend', e => {
+        const dy = e.changedTouches[0].clientY - (touchY || 0);
+        touchY = null;
+        if (dy > 70) closeSheet(); else sheet.style.transform = '';
+      });
+      let deferredInstall = null;
+      const installBtn = document.getElementById('install-app');
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstall = e;
+        installBtn.style.display = 'block';
+      });
+      installBtn.addEventListener('click', async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        await deferredInstall.userChoice;
+        deferredInstall = null;
+        installBtn.style.display = 'none';
+        closeSheet();
+      });
+      function runAction(item) {
+        closeSheet();
+        if (item.action === 'sheet') { openSheet(); return; }
+        if (item.action === 'loginTab') window.pilihTabLogin(item.value);
+        else if (item.action === 'menuMhs') window.setMenuMhs(item.value);
+        else if (item.action === 'menuDosen') window.setMenuDosen(item.value);
+        else if (item.action === 'logout') window.logout();
+        else if (item.action === 'preview') window.masukPratinjauMahasiswa();
+        window.scrollTo({ top: 0 });
+        setTimeout(syncMobileNav, 60);
+      }
+      function navButton(item, active) {
+        if (item.href) {
+          const a = document.createElement('a');
+          a.href = item.href;
+          if (item.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+          a.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
+          if (active) a.className = 'active';
+          return a;
+        }
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
+        if (active) b.className = 'active';
+        b.addEventListener('click', () => runAction(item));
+        return b;
+      }
+      function sheetLink(item, active) {
+        const el = item.href ? document.createElement('a') : document.createElement('button');
+        if (item.href) {
+          el.href = item.href;
+          if (item.external) { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+        } else {
+          el.type = 'button';
+          el.addEventListener('click', () => runAction(item));
+        }
+        el.className = 'sheet-link' + (active ? ' active' : '') + (item.danger ? ' danger' : '');
+        el.innerHTML = '<span>' + item.label + '</span><span>' + (item.external ? '↗' : '→') + '</span>';
+        if (item.href) el.addEventListener('click', closeSheet);
+        return el;
+      }
+      const MHS = [
+        { id: 'dashboard', label: 'Beranda & AI Lab', short: 'Beranda', icon: 'home' },
+        { id: 'rps', label: 'RPS 16 Pertemuan', short: 'RPS', icon: 'calendar' },
+        { id: 'presensi', label: 'Presensi Mandiri', short: 'Presensi', icon: 'check' },
+        { id: 'materi', label: 'Bank Materi', short: 'Materi', icon: 'book' },
+        { id: 'tugas', label: 'Tugas & AI Note', short: 'Tugas', icon: 'file' },
+        { id: 'nilai', label: 'Transkrip Nilai', short: 'Nilai', icon: 'award' },
+        { id: 'ujian', label: 'Ujian CBT (UTS/UAS)', short: 'Ujian', icon: 'monitor' }
+      ];
+      const DOSEN = [
+        { id: 'hub', label: 'Hub Multi-Kelas', short: 'Hub', icon: 'layers' },
+        { id: 'ringkasan', label: 'Ringkasan Kelas', short: 'Ringkasan', icon: 'chart' },
+        { id: 'rps', label: 'Editor RPS (16P)', short: 'RPS', icon: 'calendar' },
+        { id: 'mahasiswa', label: 'Mahasiswa', short: 'Mahasiswa', icon: 'users' },
+        { id: 'absensi', label: 'Matriks Presensi', short: 'Presensi', icon: 'check' },
+        { id: 'materi', label: 'Bank Materi', short: 'Materi', icon: 'book' },
+        { id: 'tugas', label: 'Tugas & Penilaian', short: 'Tugas', icon: 'file' },
+        { id: 'ujian', label: 'Bank Soal CBT', short: 'CBT', icon: 'monitor' },
+        { id: 'nilai', label: 'Rekap & Bobot Nilai', short: 'Nilai', icon: 'award' },
+        { id: 'pengaturan', label: 'Portal & Backup JSON', short: 'Portal', icon: 'shield' }
+      ];
+      function syncMobileNav() {
+        const st = window.state || {};
+        const modalOpen = ['modal-materi', 'modal-tugas', 'modal-ujian', 'modal-konfirmasi', 'modal-proyektor']
+          .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+        document.body.classList.toggle('modal-open', modalOpen);
+        if (modalOpen) closeSheet();
+        waFab.style.display = '';
+        nav.innerHTML = '';
+        sheetLinks.innerHTML = '';
+        let items = [];
+        if (st.halaman === 'dashboard') {
+          sheetTitle.textContent = 'Menu Mahasiswa';
+          sheetSub.textContent = 'Dedi EduHub — portal perkuliahan';
+          items = ['dashboard', 'materi', 'tugas', 'nilai'].map(id => {
+            const m = MHS.find(x => x.id === id);
+            return { label: m.short, icon: m.icon, action: 'menuMhs', value: id, active: st.menuMhs === id };
+          });
+          MHS.forEach(m => sheetLinks.appendChild(sheetLink(
+            { label: m.label, action: 'menuMhs', value: m.id }, st.menuMhs === m.id)));
+          sheetLinks.appendChild(sheetLink({ label: 'Keluar Portal', action: 'logout', danger: true }, false));
+        } else if (st.halaman === 'admin') {
+          sheetTitle.textContent = 'Menu Dosen';
+          sheetSub.textContent = 'Panel manajemen multi-kelas';
+          waFab.style.display = 'none';
+          items = ['hub', 'ringkasan', 'mahasiswa', 'nilai'].map(id => {
+            const m = DOSEN.find(x => x.id === id);
+            return { label: m.short, icon: m.icon, action: 'menuDosen', value: id, active: st.menuDosen === id };
+          });
+          DOSEN.forEach(m => sheetLinks.appendChild(sheetLink(
+            { label: m.label, action: 'menuDosen', value: m.id }, st.menuDosen === m.id)));
+          sheetLinks.appendChild(sheetLink({ label: 'Pratinjau Tampilan Mahasiswa', action: 'preview' }, false));
+          sheetLinks.appendChild(sheetLink({ label: 'Keluar Panel Dosen', action: 'logout', danger: true }, false));
+        } else {
+          sheetTitle.textContent = 'Dedi EduHub';
+          sheetSub.textContent = 'Portal perkuliahan multi-kelas';
+          items = [
+            { label: 'Mahasiswa', icon: 'cap', action: 'loginTab', value: 'mahasiswa', active: st.loginTab !== 'dosen' },
+            { label: 'Dosen', icon: 'shield', action: 'loginTab', value: 'dosen', active: st.loginTab === 'dosen' },
+            { label: 'ULES', icon: 'home', href: 'https://ules.dedibae.my.id', external: true },
+            { label: 'TOEFL', icon: 'award', href: 'https://toefl.dedibae.my.id', external: true }
+          ];
+          sheetLinks.appendChild(sheetLink({ label: 'Masuk Mahasiswa', action: 'loginTab', value: 'mahasiswa' }, st.loginTab !== 'dosen'));
+          sheetLinks.appendChild(sheetLink({ label: 'Panel Dosen', action: 'loginTab', value: 'dosen' }, st.loginTab === 'dosen'));
+          sheetLinks.appendChild(sheetLink({ label: 'Website ULES', href: 'https://ules.dedibae.my.id', external: true }, false));
+          sheetLinks.appendChild(sheetLink({ label: 'Daftar Test TOEFL', href: 'https://toefl.dedibae.my.id', external: true }, false));
+        }
+        items.push({ label: 'Menu', icon: 'menu', action: 'sheet' });
+        items.forEach(item => nav.appendChild(navButton(item, item.active)));
+      }
+      let syncTimer = null;
+      function queueSync() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(syncMobileNav, 40);
+      }
+      const appEl = document.getElementById('app');
+      if (appEl) new MutationObserver(queueSync).observe(appEl, { childList: true });
+      ['modal-materi', 'modal-tugas', 'modal-ujian', 'modal-konfirmasi', 'modal-proyektor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(queueSync).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+      syncMobileNav();
+    })();
   </script>
 </body>
 </html>
